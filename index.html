@@ -1,0 +1,1605 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>أصناف الصيدلية</title>
+<meta name="description" content="مخزون الصيدلية: الصلاحيات والأسعار والأرباح، على الموبايل ويشتغل بدون نت.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="4-icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="6-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="5-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="أصناف الصيدلية">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f4ef">
+<style>
+:root{
+  --page:#f6f4ef; --card:#fff; --ink:#16241f; --ink2:#5d6b66; --line:#e2e0d8;
+  --green:#14503f; --green2:#1f6b5c; --coral:#f4644a; --cream:#fdf3e6;
+  --red:#b3261e; --orange:#b3541e; --ok:#1f6b5c;
+  --radius:16px; --shadow:0 1px 2px rgba(20,40,35,.06),0 8px 24px rgba(20,40,35,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--page);color:var(--ink)}
+body{font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Arabic","Noto Kufi Arabic",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%;padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+.brand{display:flex;align-items:center;gap:10px;margin:2px 0 14px}
+.brand img{width:44px;height:44px;border-radius:12px;flex:none}
+.brand .t{font-size:26px;font-weight:700;line-height:1.15}
+.brand .s{font-size:13px;color:var(--ink2)}
+h1{font-size:26px;margin:0}
+h2{font-size:16px;margin:0}
+h3{font-size:16px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin:0 0 12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.meta{font-size:13px;color:var(--ink2)}
+.note{font-size:13px;color:var(--ink2);margin:0}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.count{appearance:none;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 8px;text-align:center;font:inherit;cursor:pointer;box-shadow:var(--shadow)}
+.count b{display:block;font-size:22px;line-height:1.1}
+.count span{font-size:12px;color:var(--ink2)}
+.count.on{outline:2px solid var(--green);outline-offset:1px}
+.count.red b{color:var(--red)} .count.orange b{color:var(--orange)} .count.month b{color:var(--orange)}
+.btn{appearance:none;border:1px solid var(--green);background:var(--green);color:#fff;border-radius:12px;padding:0 16px;
+  min-height:46px;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line);font-weight:500}
+.btn.small{min-height:38px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.5}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input,textarea,select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%}
+input:focus,textarea:focus{outline:2px solid var(--green2);outline-offset:0}
+label{display:block;font-size:13px;color:var(--ink2);margin:0 0 10px}
+label input,label textarea{margin-top:4px;color:var(--ink);font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.searchbar{display:flex;gap:8px;margin:0 0 12px}
+.searchbar input{flex:1}
+.chip{appearance:none;border:1px solid var(--line);background:#fff;border-radius:12px;padding:0 14px;min-height:46px;font:inherit;cursor:pointer}
+.chip.on{background:var(--green);color:#fff;border-color:var(--green)}
+ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+li.item{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+li.item .top{display:flex;align-items:flex-start;gap:10px;padding:12px 14px}
+li.item .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none;background:var(--ok)}
+li.item.expired .dot{background:var(--red)} li.item.near .dot{background:var(--orange)} li.item.none .dot{background:#b9b6ad}
+li.item .main{flex:1;min-width:0;cursor:pointer;text-align:right;background:none;border:0;padding:0;font:inherit;color:inherit}
+.name{font-weight:600;display:block}
+.flag{display:inline-block;font-size:11px;background:var(--cream);color:#8a4b12;border-radius:6px;padding:1px 6px;margin-inline-start:6px;vertical-align:middle}
+.line{display:block;font-size:13px;color:var(--ink2);margin-top:2px}
+.sell{display:flex;flex-direction:column;gap:6px;flex:none}
+.sell button{appearance:none;border:1px solid var(--line);background:#fff;border-radius:10px;min-width:56px;min-height:34px;font:inherit;font-size:14px;cursor:pointer}
+.sell button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+.sell button:disabled{opacity:.45}
+.empty{text-align:center;color:var(--ink2);font-size:14px;padding:22px 10px}
+.form{background:var(--card);border:1px solid var(--green2);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin:0 0 12px}
+.err{color:var(--red);font-size:14px;margin:8px 0 0}
+.hint{background:#eef5f2;color:#1f5b4d;border-radius:10px;padding:8px 12px;font-size:14px;margin:0 0 10px}
+.profit{font-size:14px;margin:8px 0 0;color:var(--ink2)}
+.profit b{color:var(--green)} .loss{color:var(--red)}
+.sold{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--ink2);margin:0 0 12px}
+.linkish{appearance:none;background:none;border:0;color:var(--green2);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:0}
+.alert-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
+.alert-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.alert-list li{display:flex;align-items:center;gap:10px;font-size:14px;border-top:1px solid var(--line);padding-top:8px}
+.alert-list li:first-child{border-top:0;padding-top:0}
+.when{margin-inline-start:auto;text-align:left;flex:none}
+.when b{display:block;font-weight:600;direction:ltr}
+.when span{font-size:12px;color:var(--ink2)}
+.summary{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ink2)}
+.summary b{color:var(--ink)}
+.tabs{display:flex;gap:8px;margin:14px 0 10px}
+.banner{background:var(--cream);border:1px solid #f0dcc2;border-radius:12px;padding:10px 12px;font-size:14px;color:#7a4512;margin:0 0 12px}
+details summary{cursor:pointer;font-size:14px;color:var(--green2);margin-bottom:8px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;font-size:13px}
+footer{font-size:12px;color:var(--ink2);text-align:center;margin-top:18px;line-height:1.7}
+.pill{font-size:12px;background:#eef5f2;color:#1f5b4d;border-radius:999px;padding:2px 10px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+(function(){
+'use strict';
+// Reading a printed expiry date out of a photo, without any OCR library.
+// The hosted page cannot load remote code, so this is a small template-matching
+// reader: find ink, cut it into glyph-sized pieces, compare each piece with
+// digit shapes drawn by the device itself, then look for a date among the digits.
+// Everything here is pure (no DOM) so it can be exercised outside the browser.
+const GX = 12;
+const GY = 16;
+const MIN_YEAR = 2010;
+const MAX_YEAR = 2100;
+const ASPECT_WEIGHT = 0.45;
+function makeIntegral(g) {
+    const w = g.width;
+    const h = g.height;
+    const s = new Float64Array((w + 1) * (h + 1));
+    const stride = w + 1;
+    for (let y = 0; y < h; y++) {
+        let row = 0;
+        const off = (y + 1) * stride;
+        const prev = y * stride;
+        for (let x = 0; x < w; x++) {
+            row += g.data[y * w + x];
+            s[off + x + 1] = s[prev + x + 1] + row;
+        }
+    }
+    return s;
+}
+// Local-mean threshold: a pixel is ink when it is clearly darker (or lighter,
+// for print on a dark box) than the average of its neighbourhood.
+function binarize(g, intg, win, c, invert) {
+    const w = g.width;
+    const h = g.height;
+    const out = new Uint8Array(w * h);
+    const r = Math.max(3, Math.floor(win / 2));
+    const stride = w + 1;
+    for (let y = 0; y < h; y++) {
+        const y0 = y - r < 0 ? 0 : y - r;
+        const y1 = y + r + 1 > h ? h : y + r + 1;
+        for (let x = 0; x < w; x++) {
+            const x0 = x - r < 0 ? 0 : x - r;
+            const x1 = x + r + 1 > w ? w : x + r + 1;
+            const area = (x1 - x0) * (y1 - y0);
+            const sum = intg[y1 * stride + x1] - intg[y0 * stride + x1] - intg[y1 * stride + x0] + intg[y0 * stride + x0];
+            const v = g.data[y * w + x];
+            const ink = invert ? v > sum / area + c : v < sum / area - c;
+            out[y * w + x] = ink ? 1 : 0;
+        }
+    }
+    return out;
+}
+function components(mask, w, h, minArea) {
+    const seen = new Uint8Array(w * h);
+    const out = [];
+    const stack = [];
+    for (let i = 0; i < w * h; i++) {
+        if (!mask[i] || seen[i])
+            continue;
+        stack.length = 0;
+        stack.push(i);
+        seen[i] = 1;
+        let area = 0;
+        let x0 = w;
+        let y0 = h;
+        let x1 = -1;
+        let y1 = -1;
+        while (stack.length) {
+            const p = stack.pop();
+            const x = p % w;
+            const y = (p - x) / w;
+            area++;
+            if (x < x0)
+                x0 = x;
+            if (x > x1)
+                x1 = x;
+            if (y < y0)
+                y0 = y;
+            if (y > y1)
+                y1 = y;
+            for (let dy = -1; dy <= 1; dy++) {
+                const ny = y + dy;
+                if (ny < 0 || ny >= h)
+                    continue;
+                const row = ny * w;
+                for (let dx = -1; dx <= 1; dx++) {
+                    if (dx === 0 && dy === 0)
+                        continue;
+                    const nx = x + dx;
+                    if (nx < 0 || nx >= w)
+                        continue;
+                    const q = row + nx;
+                    if (mask[q] && !seen[q]) {
+                        seen[q] = 1;
+                        stack.push(q);
+                    }
+                }
+            }
+        }
+        if (area >= minArea)
+            out.push({ x0, y0, x1, y1, area });
+    }
+    return out;
+}
+// A glyph is boiled down to a 10x14 grid of ink density, so the comparison does
+// not depend on the size it was printed at. `sx`/`sy` undo the tilt of a line
+// (a phone photo is rarely square to the box).
+function glyphVec(mask, w, c, rot, sx = 0, sy = 0) {
+    const bw = c.x1 - c.x0 + 1;
+    const bh = c.y1 - c.y0 + 1;
+    const bwEff = bw + Math.abs(sy) * bh;
+    const bhEff = bh + Math.abs(sx) * bw;
+    const vec = new Float32Array(GX * GY);
+    for (let y = c.y0; y <= c.y1; y++) {
+        for (let x = c.x0; x <= c.x1; x++) {
+            if (!mask[y * w + x])
+                continue;
+            const u = x - c.x0;
+            const v = y - c.y0;
+            const u2 = u - sy * (v - bh / 2) + (bwEff - bw) / 2;
+            const v2 = v - sx * (u - bw / 2) + (bhEff - bh) / 2;
+            const nu = u2 / bwEff;
+            const nv = v2 / bhEff;
+            let pu;
+            let pv;
+            if (rot === 90) {
+                pu = 1 - nv;
+                pv = nu;
+            }
+            else if (rot === 180) {
+                pu = 1 - nu;
+                pv = 1 - nv;
+            }
+            else if (rot === 270) {
+                pu = nv;
+                pv = 1 - nu;
+            }
+            else {
+                pu = nu;
+                pv = nv;
+            }
+            const gi = Math.min(GX - 1, Math.max(0, Math.floor(pu * GX)));
+            const gj = Math.min(GY - 1, Math.max(0, Math.floor(pv * GY)));
+            vec[gj * GX + gi] += 1;
+        }
+    }
+    let sum = 0;
+    for (let i = 0; i < vec.length; i++)
+        sum += vec[i];
+    if (sum > 0)
+        for (let i = 0; i < vec.length; i++)
+            vec[i] /= sum;
+    const turned = rot === 90 || rot === 270;
+    return { vec, aspect: turned ? bhEff / bwEff : bwEff / bhEff };
+}
+// Latin and Arabic-Indic digits are scored separately: a Latin 0 and an
+// Arabic-Indic ٥ look alike, and mixing them wrecks the confidence margins.
+function classifyIn(vec, aspect, templates, script) {
+    const best = new Float32Array(10);
+    for (let i = 0; i < 10; i++)
+        best[i] = 99;
+    for (let k = 0; k < templates.length; k++) {
+        const t = templates[k];
+        if (t.script !== script)
+            continue;
+        const tv = t.vec;
+        let d = 0;
+        for (let i = 0; i < vec.length; i++) {
+            const diff = vec[i] - tv[i];
+            d += diff < 0 ? -diff : diff;
+        }
+        d += ASPECT_WEIGHT * Math.abs(Math.log(aspect / t.aspect));
+        if (d < best[t.digit])
+            best[t.digit] = d;
+    }
+    let first = 99;
+    let second = 99;
+    let digit = -1;
+    for (let i = 0; i < 10; i++) {
+        if (best[i] < first) {
+            second = first;
+            first = best[i];
+            digit = i;
+        }
+        else if (best[i] < second) {
+            second = best[i];
+        }
+    }
+    const conf = second > 0 && second < 99 ? Math.max(0, Math.min(1, 1 - first / second)) : 0;
+    return { digit, conf, dist: first };
+}
+function bestDist(vec, aspect, templates, script) {
+    let best = 99;
+    for (let k = 0; k < templates.length; k++) {
+        const t = templates[k];
+        if (t.script !== script)
+            continue;
+        const tv = t.vec;
+        let d = 0;
+        for (let i = 0; i < vec.length; i++) {
+            const diff = vec[i] - tv[i];
+            d += diff < 0 ? -diff : diff;
+        }
+        d += ASPECT_WEIGHT * Math.abs(Math.log(aspect / t.aspect));
+        if (d < best)
+            best = d;
+    }
+    return best;
+}
+// Build a template from a clean, upright glyph mask (drawn by the device font).
+function templateFromMask(mask, w, h, digit, script = 0) {
+    const comps = components(mask, w, h, 4);
+    if (!comps.length)
+        return null;
+    let big = comps[0];
+    for (let i = 1; i < comps.length; i++)
+        if (comps[i].area > big.area)
+            big = comps[i];
+    const { vec, aspect } = glyphVec(mask, w, big, 0);
+    return { digit, vec, aspect, script };
+}
+function boxOf(c) {
+    return { x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1 };
+}
+function median(nums) {
+    if (!nums.length)
+        return 0;
+    const s = nums.slice().sort((a, b) => a - b);
+    const m = s.length >> 1;
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+// A slash is ink laid along a diagonal: its pixels are strongly correlated in
+// x and y. Digits, even a narrow 1, are not. Dots and dashes are small.
+function inkCorr(mask, w, c) {
+    let n = 0;
+    let sx = 0;
+    let sy = 0;
+    let sxx = 0;
+    let syy = 0;
+    let sxy = 0;
+    for (let y = c.y0; y <= c.y1; y++) {
+        for (let x = c.x0; x <= c.x1; x++) {
+            if (!mask[y * w + x])
+                continue;
+            n++;
+            sx += x;
+            sy += y;
+            sxx += x * x;
+            syy += y * y;
+            sxy += x * y;
+        }
+    }
+    if (n < 6)
+        return 0;
+    const mx = sx / n;
+    const my = sy / n;
+    const vx = sxx / n - mx * mx;
+    const vy = syy / n - my * my;
+    const cv = sxy / n - mx * my;
+    if (vx <= 0.01 || vy <= 0.01)
+        return 0;
+    return Math.abs(cv / Math.sqrt(vx * vy));
+}
+// A slash is a thin stroke running corner to corner. In a box scaled to unit
+// size its ink is stretched along one diagonal: high elongation, axis near 45
+// degrees. Digits are either diffuse (5, 2) or upright (1, 7).
+function slashScore(mask, w, c) {
+    const bw = c.x1 - c.x0 + 1;
+    const bh = c.y1 - c.y0 + 1;
+    let n = 0;
+    let sx = 0;
+    let sy = 0;
+    let sxx = 0;
+    let syy = 0;
+    let sxy = 0;
+    for (let y = c.y0; y <= c.y1; y++) {
+        for (let x = c.x0; x <= c.x1; x++) {
+            if (!mask[y * w + x])
+                continue;
+            const u = (x - c.x0) / bw;
+            const v = (y - c.y0) / bh;
+            n++;
+            sx += u;
+            sy += v;
+            sxx += u * u;
+            syy += v * v;
+            sxy += u * v;
+        }
+    }
+    if (n < 8)
+        return 0;
+    const mx = sx / n;
+    const my = sy / n;
+    const vx = sxx / n - mx * mx;
+    const vy = syy / n - my * my;
+    const cv = sxy / n - mx * my;
+    const tr = vx + vy;
+    const det = vx * vy - cv * cv;
+    const disc = Math.sqrt(Math.max(0, (tr * tr) / 4 - det));
+    const l1 = tr / 2 + disc;
+    const l2 = Math.max(1e-6, tr / 2 - disc);
+    const elong = l1 / l2;
+    const diag = Math.abs((2 * cv) / Math.sqrt(Math.max(1e-6, (vx - vy) * (vx - vy) + 4 * cv * cv)));
+    return elong * diag;
+}
+function looksLikeSeparator(mask, w, c, medH) {
+    const bw = c.x1 - c.x0 + 1;
+    const bh = c.y1 - c.y0 + 1;
+    if (Math.min(bw, bh) > 0.95 * medH)
+        return false;
+    if (bh < 0.45 * medH && bw < 0.7 * medH)
+        return true; // dot
+    if (bh < 0.3 * medH && bw < 1.1 * medH)
+        return true; // dash
+    return slashScore(mask, w, c) > 2.2;
+}
+function lines(comps, horizontal) {
+    const out = [];
+    // The reference height comes from every glyph in the image, so a small
+    // piece (an Arabic-Indic ٠, a dot) still joins the line it belongs to.
+    const ref = median(comps.map((c) => (horizontal ? c.y1 - c.y0 + 1 : c.x1 - c.x0 + 1)));
+    const sorted = comps.slice().sort((a, b) => (horizontal ? a.y0 + a.y1 - (b.y0 + b.y1) : a.x0 + a.x1 - (b.x0 + b.x1)));
+    for (const c of sorted) {
+        const cc = horizontal ? (c.y0 + c.y1) / 2 : (c.x0 + c.x1) / 2;
+        const cs = horizontal ? c.y1 - c.y0 + 1 : c.x1 - c.x0 + 1;
+        let placed = false;
+        for (const line of out) {
+            let sum = 0;
+            for (const m of line)
+                sum += horizontal ? (m.y0 + m.y1) / 2 : (m.x0 + m.x1) / 2;
+            const mid = sum / line.length;
+            if (Math.abs(cc - mid) <= 0.5 * Math.max(cs, ref) && cs >= 0.25 * ref && cs <= 3 * ref) {
+                line.push(c);
+                placed = true;
+                break;
+            }
+        }
+        if (!placed)
+            out.push([c]);
+    }
+    return out;
+}
+function isoFromYmd(y, m, d) {
+    if (y < MIN_YEAR || y > MAX_YEAR || m < 1 || m > 12 || d < 1)
+        return null;
+    const last = new Date(y, m, 0).getDate();
+    if (d > last)
+        return null;
+    const pad = (n) => (n < 10 ? `0${n}` : String(n));
+    return `${y}-${pad(m)}-${pad(d)}`;
+}
+function lastDayOf(y, m) {
+    return new Date(y, m, 0).getDate();
+}
+function year4(s) {
+    const n = Number(s);
+    return s.length === 2 ? 2000 + n : n;
+}
+const FULL = 0.08;
+const MONTH_ONLY = 0.02;
+// Turn a run of digits and separators into a real calendar date, or nothing.
+function toIso(str) {
+    const s = str.replace(/\s+/g, ' ').trim();
+    let m = s.match(/^(\d{4})[/.\- ](\d{1,2})[/.\- ](\d{1,2})$/);
+    if (m) {
+        const iso = isoFromYmd(Number(m[1]), Number(m[2]), Number(m[3]));
+        return iso ? { iso, bonus: FULL } : null;
+    }
+    m = s.match(/^(\d{1,2})[/.\- ](\d{1,2})[/.\- ](\d{4})$/);
+    if (m) {
+        let d = Number(m[1]);
+        let mo = Number(m[2]);
+        if (mo > 12 && d <= 12) {
+            const t = d;
+            d = mo;
+            mo = t;
+        }
+        const iso = isoFromYmd(Number(m[3]), mo, d);
+        return iso ? { iso, bonus: FULL } : null;
+    }
+    m = s.match(/^(\d{1,2})[/.\- ](\d{1,2})[/.\- ](\d{2})$/);
+    if (m) {
+        let d = Number(m[1]);
+        let mo = Number(m[2]);
+        if (mo > 12 && d <= 12) {
+            const t = d;
+            d = mo;
+            mo = t;
+        }
+        const iso = isoFromYmd(year4(m[3]), mo, d);
+        return iso ? { iso, bonus: FULL - 0.02 } : null;
+    }
+    m = s.match(/^(\d{1,2})[/.\- ](\d{4})$/);
+    if (m) {
+        const mo = Number(m[1]);
+        const y = Number(m[2]);
+        if (mo < 1 || mo > 12)
+            return null;
+        const iso = isoFromYmd(y, mo, lastDayOf(y, mo));
+        return iso ? { iso, bonus: MONTH_ONLY } : null;
+    }
+    m = s.match(/^(\d{4})[/.\- ](\d{1,2})$/);
+    if (m) {
+        const y = Number(m[1]);
+        const mo = Number(m[2]);
+        if (mo < 1 || mo > 12)
+            return null;
+        const iso = isoFromYmd(y, mo, lastDayOf(y, mo));
+        return iso ? { iso, bonus: MONTH_ONLY } : null;
+    }
+    m = s.match(/^(\d{1,2})[/.\- ](\d{2})$/);
+    if (m) {
+        const mo = Number(m[1]);
+        const y = year4(m[2]);
+        if (mo < 1 || mo > 12)
+            return null;
+        const iso = isoFromYmd(y, mo, lastDayOf(y, mo));
+        return iso ? { iso, bonus: MONTH_ONLY } : null;
+    }
+    m = s.match(/^(\d{8})$/);
+    if (m) {
+        const v = m[1];
+        const a = isoFromYmd(Number(v.slice(0, 4)), Number(v.slice(4, 6)), Number(v.slice(6, 8)));
+        if (a)
+            return { iso: a, bonus: FULL - 0.04 };
+        const b = isoFromYmd(Number(v.slice(4, 8)), Number(v.slice(2, 4)), Number(v.slice(0, 2)));
+        if (b)
+            return { iso: b, bonus: FULL - 0.04 };
+        return null;
+    }
+    m = s.match(/^(\d{6})$/);
+    if (m) {
+        const v = m[1];
+        const y1 = Number(v.slice(0, 4));
+        const mo1 = Number(v.slice(4, 6));
+        if (mo1 >= 1 && mo1 <= 12) {
+            const iso = isoFromYmd(y1, mo1, lastDayOf(y1, mo1));
+            if (iso)
+                return { iso, bonus: MONTH_ONLY - 0.03 };
+        }
+        const mo2 = Number(v.slice(0, 2));
+        const y2 = year4(v.slice(2, 6));
+        if (mo2 >= 1 && mo2 <= 12) {
+            const iso = isoFromYmd(y2, mo2, lastDayOf(y2, mo2));
+            if (iso)
+                return { iso, bonus: MONTH_ONLY - 0.03 };
+        }
+        return null;
+    }
+    return null;
+}
+function scanTokens(tokens, medH, out) {
+    const n = tokens.length;
+    // A digit-sized blob of ink pressed against the span, or another digit
+    // right beside it, means the span is only part of a longer number. Filling
+    // a date from half a number is how a reader invents 2020 out of 2026, so
+    // such spans are refused outright.
+    const digitish = (t) => {
+        if (!t)
+            return false;
+        if (t.kind === 'd')
+            return true;
+        if (t.kind !== 'barrier')
+            return false;
+        const tight = (t.gap ?? 99) <= 0.35 * medH;
+        return tight && (t.dist ?? 99) < 0.7;
+    };
+    for (let start = 0; start < n; start++) {
+        if (tokens[start].kind !== 'd')
+            continue;
+        let str = '';
+        let digits = 0;
+        let confSum = 0;
+        let minConf = 1;
+        let box = null;
+        for (let end = start; end < n && end - start < 13; end++) {
+            const t = tokens[end];
+            if (t.kind === 'barrier')
+                break;
+            if (t.kind === 'space') {
+                str += ' ';
+                continue;
+            }
+            if (t.kind === 'sep') {
+                str += t.ch || '/';
+                continue;
+            }
+            str += String(t.digit);
+            digits++;
+            const c = t.conf === undefined ? 0 : t.conf;
+            confSum += c;
+            if (c < minConf)
+                minConf = c;
+            if (t.box)
+                box = box ? { x0: Math.min(box.x0, t.box.x0), y0: Math.min(box.y0, t.box.y0), x1: Math.max(box.x1, t.box.x1), y1: Math.max(box.y1, t.box.y1) } : t.box;
+            if (digits < 4 || digits > 8 || !box)
+                continue;
+            if (digitish(tokens[start - 1]) || digitish(tokens[end + 1]))
+                continue;
+            const parsed = toIso(str);
+            if (!parsed)
+                continue;
+            out.push({ iso: parsed.iso, raw: str.trim(), score: confSum / digits + parsed.bonus, minConf, box });
+        }
+    }
+}
+function readLine(mask, w, comps, templates, horizontal, trace) {
+    const out = [];
+    const sizes = comps.map((c) => (horizontal ? c.y1 - c.y0 + 1 : c.x1 - c.x0 + 1));
+    const medH = median(sizes);
+    if (medH < 5)
+        return out;
+    // A phone photo is rarely square to the box, so every glyph is compared at
+    // a few small tilts and the reading that yields the best date wins.
+    const SLOPES = [0, 0.12, -0.12];
+    const variants = horizontal
+        ? [{ rot: 0, asc: true }, { rot: 180, asc: false }]
+        : [{ rot: 90, asc: true }, { rot: 90, asc: false }, { rot: 270, asc: true }, { rot: 270, asc: false }];
+    for (const v of variants) {
+        // Which digit script is this line written in? Total absolute distance
+        // decides, because a Latin 0 and an Arabic-Indic ٥ are the same circle.
+        let latinSum = 0;
+        let arabicSum = 0;
+        for (const c of comps) {
+            const probe = glyphVec(mask, w, c, v.rot);
+            latinSum += bestDist(probe.vec, probe.aspect, templates, 0);
+            arabicSum += bestDist(probe.vec, probe.aspect, templates, 1);
+        }
+        const script = arabicSum + 0.08 * comps.length < latinSum ? 1 : 0;
+        for (const slope of SLOPES) {
+            const sx = horizontal ? slope : 0;
+            const sy = horizontal ? 0 : slope;
+            const sorted = comps.slice().sort((a, b) => (horizontal ? a.x0 - b.x0 : a.y0 - b.y0));
+            if (!v.asc)
+                sorted.reverse();
+            const tokens = [];
+            let prevEnd = -1e9;
+            for (const c of sorted) {
+                const gapStart = horizontal ? c.x0 : c.y0;
+                const gap = prevEnd > -1e8 ? gapStart - prevEnd : 99;
+                if (prevEnd > -1e8 && gap > 0.55 * medH)
+                    tokens.push({ kind: 'space', gap });
+                prevEnd = horizontal ? c.x1 : c.y1;
+                const bw = c.x1 - c.x0 + 1;
+                const bh = c.y1 - c.y0 + 1;
+                const { vec, aspect } = glyphVec(mask, w, c, v.rot, sx, sy);
+                const cls = classifyIn(vec, aspect, templates, script);
+                const fill = c.area / (bw * bh);
+                const dotLike = bh < 0.45 * medH && bw < 0.6 * medH;
+                // In Arabic-Indic a printed date's zero is a dot, so a dot on an
+                // Arabic line is read as ٠ rather than thrown away.
+                if (script === 1 && dotLike && cls.digit >= 0) {
+                    tokens.push({ kind: 'd', digit: 0, conf: 0.25, box: boxOf(c), size: horizontal ? bh : bw, gap });
+                    continue;
+                }
+                if (looksLikeSeparator(mask, w, c, medH)) {
+                    tokens.push({ kind: 'sep', ch: bh > 0.5 * medH && bw > 0.5 * medH ? '-' : '/', box: boxOf(c), gap });
+                    continue;
+                }
+                if (cls.conf < 0.12 || cls.dist > 0.68) {
+                    // Not a digit. A thin blob between digits still separates
+                    // them (a slash smeared by the camera), anything else ends
+                    // the run.
+                    if (Math.min(bw, bh) < 0.8 * medH && fill < 0.7) {
+                        tokens.push({ kind: 'sep', ch: '/', box: boxOf(c), gap });
+                    }
+                    else {
+                        tokens.push({ kind: 'barrier', size: horizontal ? bh : bw, dist: cls.dist, gap, corr: inkCorr(mask, w, c), fill });
+                    }
+                    continue;
+                }
+                tokens.push({ kind: 'd', digit: cls.digit, conf: cls.conf, box: boxOf(c), size: horizontal ? bh : bw, gap, dist: cls.dist });
+            }
+            if (trace)
+                trace.push(`  rot${v.rot} slope${slope} script${script}: ` + tokens.map((t) => (t.kind === 'd' ? `${t.digit}(${(t.conf ?? 0).toFixed(2)}@${(t.dist ?? 0).toFixed(2)})` : t.kind === 'sep' ? `sep${t.ch}` : t.kind === 'space' ? 'SP' : `BAR(${(t.dist ?? 9).toFixed(2)},g${t.gap ?? 0},c${(t.corr ?? 0).toFixed(2)},f${(t.fill ?? 0).toFixed(2)})`)).join(' '));
+            scanTokens(tokens, medH, out);
+        }
+    }
+    return out;
+}
+function keepComps(mask, w, h) {
+    const minArea = Math.max(6, Math.round(w * h * 0.000001));
+    const comps = components(mask, w, h, minArea);
+    const keep = [];
+    for (const c of comps) {
+        const bw = c.x1 - c.x0 + 1;
+        const bh = c.y1 - c.y0 + 1;
+        const fill = c.area / (bw * bh);
+        if (bh < 5 || bh > h * 0.22)
+            continue;
+        if (bw < 2 || bw > w * 0.2)
+            continue;
+        if (fill < 0.1)
+            continue;
+        const aspect = bw / bh;
+        if (aspect < 0.1 || aspect > 2.6)
+            continue;
+        keep.push(c);
+    }
+    // A noisy photo can leave thousands of specks; keep the work bounded.
+    if (keep.length > 2500) {
+        keep.sort((a, b) => b.area - a.area);
+        keep.length = 2500;
+    }
+    return keep;
+}
+function collect(mask, w, h, templates, trace) {
+    const keep = keepComps(mask, w, h);
+    if (!keep.length)
+        return [];
+    const out = [];
+    for (const horizontal of [true, false]) {
+        for (const line of lines(keep, horizontal)) {
+            if (line.length < 4)
+                continue;
+            if (trace)
+                trace.push(`line ${horizontal ? 'h' : 'v'} n=${line.length}`);
+            out.push(...readLine(mask, w, line, templates, horizontal, trace));
+        }
+    }
+    return out;
+}
+function debugTrace(g, templates) {
+    const short = Math.min(g.width, g.height);
+    const intg = makeIntegral(g);
+    const trace = [];
+    const mask = binarize(g, intg, Math.max(11, Math.round(short * 0.03)), 9, false);
+    collect(mask, g.width, g.height, templates, trace);
+    return trace;
+}
+function overlapRatio(a, b) {
+    const x0 = Math.max(a.x0, b.x0);
+    const y0 = Math.max(a.y0, b.y0);
+    const x1 = Math.min(a.x1, b.x1);
+    const y1 = Math.min(a.y1, b.y1);
+    if (x1 <= x0 || y1 <= y0)
+        return 0;
+    const inter = (x1 - x0) * (y1 - y0);
+    const small = Math.min((a.x1 - a.x0) * (a.y1 - a.y0), (b.x1 - b.x0) * (b.y1 - b.y0));
+    return small > 0 ? inter / small : 0;
+}
+function merge(best, list) {
+    for (const c of list) {
+        const prev = best.get(c.iso);
+        if (!prev || c.score > prev.score)
+            best.set(c.iso, c);
+    }
+}
+// Bilinear upscale, for print too small to read at the photo's own scale.
+function scaleGray(g, f) {
+    const w = Math.round(g.width * f);
+    const h = Math.round(g.height * f);
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+        const sy = Math.min(g.height - 1, Math.max(0, (y + 0.5) / f - 0.5));
+        const y0 = Math.floor(sy);
+        const y1 = Math.min(g.height - 1, y0 + 1);
+        const fy = sy - y0;
+        for (let x = 0; x < w; x++) {
+            const sx = Math.min(g.width - 1, Math.max(0, (x + 0.5) / f - 0.5));
+            const x0 = Math.floor(sx);
+            const x1 = Math.min(g.width - 1, x0 + 1);
+            const fx = sx - x0;
+            const a = g.data[y0 * g.width + x0];
+            const b = g.data[y0 * g.width + x1];
+            const c = g.data[y1 * g.width + x0];
+            const d = g.data[y1 * g.width + x1];
+            out[y * w + x] = Math.round(a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy);
+        }
+    }
+    return { data: out, width: w, height: h };
+}
+// The date has to survive more than one look at the photo. Each pass reads the
+// picture with a different ink threshold; a date only two passes agree on is
+// worth filling in. A single pass has to be very sure of itself.
+function readExpiryFromGray(g, templates, opts) {
+    const now = new Date();
+    const minYear = opts && opts.minYear !== undefined ? opts.minYear : now.getFullYear() - 3;
+    const fractions = opts && opts.voteWindows ? opts.voteWindows : [0.035, 0.07, 0.02];
+    const passes = [];
+    const runPass = (img, win, invert) => {
+        const intg = makeIntegral(img);
+        const mask = binarize(img, intg, Math.max(9, Math.round(win)), 9, invert);
+        const list = collect(mask, img.width, img.height, templates).filter((c) => {
+            const y = Number(c.iso.slice(0, 4));
+            return y >= minYear && y <= now.getFullYear() + 10;
+        });
+        passes.push(list.sort((a, b) => b.score - a.score));
+    };
+    const short = Math.min(g.width, g.height);
+    for (const f of fractions)
+        runPass(g, Math.max(11, short * f), false);
+    // Small print gains from being enlarged first; big photos do not need it.
+    if (Math.min(g.width, g.height) < 900) {
+        const big = scaleGray(g, 2);
+        const bigShort = Math.min(big.width, big.height);
+        for (const f of fractions)
+            runPass(big, Math.max(11, bigShort * f), false);
+    }
+    const totals = new Map();
+    for (const list of passes)
+        for (const c of list) {
+            const prev = totals.get(c.iso);
+            if (!prev || c.score > prev.score)
+                totals.set(c.iso, c);
+        }
+    const candidates = Array.from(totals.values()).sort((a, b) => b.score - a.score);
+    if (!candidates.length)
+        return { best: null, candidates: [], ambiguous: false, votes: 0, passes: passes.length };
+    // count how many passes put this date first
+    let best = candidates[0];
+    let votes = 0;
+    for (const list of passes)
+        if (list.length && list[0].iso === best.iso)
+            votes++;
+    if (votes === 0) {
+        const tally = new Map();
+        for (const list of passes) {
+            if (!list.length)
+                continue;
+            tally.set(list[0].iso, (tally.get(list[0].iso) ?? 0) + 1);
+        }
+        let top = 0;
+        for (const [iso, n] of tally) {
+            if (n > top) {
+                top = n;
+                const c = totals.get(iso);
+                if (c)
+                    best = c;
+            }
+        }
+        votes = top;
+    }
+    let ambiguous = false;
+    for (const c of candidates) {
+        if (c.iso !== best.iso && Math.abs(c.score - best.score) < 0.06 && overlapRatio(c.box, best.box) > 0.5) {
+            ambiguous = true;
+            break;
+        }
+    }
+    return { best, candidates, ambiguous, votes, passes: passes.length };
+}
+
+// Browser side of the expiry reader: turn the photo the camera app returned
+// into pixels, draw the digit templates from the phone's own fonts, and run
+// the matcher. The reader itself lives in ocrCore.ts.
+
+const FONTS = ['700 64px sans-serif', '64px sans-serif', '700 64px serif', '64px serif', '700 64px monospace', '64px monospace', '300 64px sans-serif'];
+const LATIN = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+const ARABIC = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+const MAX_SIDE = 1600;
+let templateCache = null;
+function maskFromCanvas(ch, font) {
+    const cv = document.createElement('canvas');
+    cv.width = 96;
+    cv.height = 96;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    if (!ctx)
+        return null;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, 96, 96);
+    ctx.fillStyle = '#000';
+    ctx.font = font;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ch, 48, 48);
+    const img = ctx.getImageData(0, 0, 96, 96).data;
+    const mask = new Uint8Array(96 * 96);
+    for (let i = 0; i < mask.length; i++)
+        mask[i] = img[i * 4] < 128 ? 1 : 0;
+    const digit = LATIN.indexOf(ch) >= 0 ? LATIN.indexOf(ch) : ARABIC.indexOf(ch);
+    return templateFromMask(mask, 96, 96, digit, LATIN.indexOf(ch) >= 0 ? 0 : 1);
+}
+function templates() {
+    if (templateCache)
+        return templateCache;
+    const out = [];
+    const seen = new Set();
+    const add = (ch, font) => {
+        const t = maskFromCanvas(ch, font);
+        if (!t)
+            return;
+        const sig = `${t.script}|${t.digit}|${Array.from(t.vec).join(',')}`;
+        if (seen.has(sig))
+            return; // the font drew the same shape twice (a missing glyph)
+        seen.add(sig);
+        out.push(t);
+    };
+    for (const font of FONTS) {
+        for (const ch of LATIN)
+            add(ch, font);
+        for (const ch of ARABIC)
+            add(ch, font);
+    }
+    templateCache = out;
+    return out;
+}
+function loadImage(url) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('image'));
+        img.src = url;
+    });
+}
+function toGray(img) {
+    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const buf = new Uint8Array(w * h);
+    if (!ctx)
+        return { gray: { data: buf, width: 0, height: 0 }, canvas };
+    ctx.drawImage(img, 0, 0, w, h);
+    const px = ctx.getImageData(0, 0, w, h).data;
+    for (let i = 0; i < w * h; i++) {
+        buf[i] = (px[i * 4] * 299 + px[i * 4 + 1] * 587 + px[i * 4 + 2] * 114) / 1000;
+    }
+    return { gray: { data: buf, width: w, height: h }, canvas };
+}
+function cropOf(canvas, _box) {
+    // Show the photo he took, shrunk, so he can compare what was read with the
+    // print on the box. The read box itself can come back in rotated or
+    // upscaled coordinates, so a thumbnail of the whole photo is the reliable
+    // thing to show.
+    const maxW = 360;
+    const scale = Math.min(1, maxW / canvas.width);
+    const w = Math.max(1, Math.round(canvas.width * scale));
+    const h = Math.max(1, Math.round(canvas.height * scale));
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext('2d');
+    if (!ctx)
+        return '';
+    ctx.drawImage(canvas, 0, 0, w, h);
+    return out.toDataURL('image/jpeg', 0.7);
+}
+// Only a read that two different threshold passes agree on, and that is
+// reasonably confident digit by digit, is offered. Everything else comes back
+// as unclear so the field stays empty and he types the date.
+async function readExpiryFromFile(file) {
+    const w = window;
+    w.__ocrTrace = ['enter'];
+    const url = URL.createObjectURL(file);
+    try {
+        const img = await loadImage(url);
+        w.__ocrTrace.push('img');
+        const { gray, canvas } = toGray(img);
+        w.__ocrTrace.push('gray:' + gray.width + 'x' + gray.height);
+        if (!gray.data.length || !gray.width)
+            return { status: 'error', message: 'الصورة مش واضحة.', debug: 'gray-empty' };
+        const tpl = templates();
+        w.__ocrTrace.push('tpl:' + tpl.length);
+        const out = readExpiryFromGray(gray, tpl);
+        w.__ocrTrace.push('read');
+        const best = out.best;
+        let dbg = '';
+        try {
+            dbg = JSON.stringify({
+                w: gray.width, h: gray.height, tpl: tpl.length,
+                votes: out.votes, ambiguous: out.ambiguous, passes: out.passes,
+                best: best ? { iso: best.iso, raw: best.raw, score: best.score, minConf: best.minConf } : null,
+                cands: out.candidates.slice(0, 6).map((c) => ({ iso: c.iso, raw: c.raw, score: c.score, minConf: c.minConf })),
+            });
+        }
+        catch (e) {
+            dbg = 'dbgfail:' + String(e);
+        }
+        if (!best)
+            return { status: 'unclear', debug: dbg };
+        // Two threshold passes must agree, and the digits must match the font
+        // shapes well. A month-only read ("05/2027") has fewer digits to check
+        // it against, so it also needs a clear per-digit margin.
+        const digitsOnly = best.raw.replace(/\D/g, '');
+        const monthOnly = digitsOnly.length <= 6 && !/\d{4}[-/.]\d{1,2}[-/.]\d{1,2}$/.test(best.iso);
+        const sure = out.votes >= 2 && best.score >= 0.3 && (!monthOnly || best.minConf >= 0.15);
+        if (!sure)
+            return { status: 'unclear', debug: dbg };
+        return {
+            status: 'ok',
+            iso: best.iso,
+            text: best.raw,
+            monthOnly,
+            crop: cropOf(canvas, best.box),
+            debug: dbg,
+        };
+    }
+    catch (e) {
+        return { status: 'error', message: 'حصلت مشكلة في قراءة الصورة. جرّب تاني أو اكتب التاريخ بإيدك.', debug: 'throw:' + String(e && e.stack ? e.stack : e) };
+    }
+    finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
+})();
+
+</script>
+<script>
+/* أصناف الصيدلية - standalone app.
+   Everything lives on the phone: the stock list, the sales and the prices are kept
+   in this browser's storage. No server, no account, works offline. */
+(function () {
+    'use strict';
+
+    var KEY = 'asnaf.v1';
+    var NEAR_DAYS = 90;
+    var MONTH_DAYS = 30;
+    var CUR = 'ج.م';
+    var ICON = 'data:image/png;base64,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';
+
+    /* ---------- storage ---------- */
+    var memory = null;
+    function readStore() {
+        if (memory) return memory;
+        var raw = null;
+        try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; }
+        var data = { v: 1, items: [], sales: [] };
+        if (raw) { try { data = JSON.parse(raw); } catch (e) { data = { v: 1, items: [], sales: [] }; } }
+        if (!data.items) data.items = [];
+        if (!data.sales) data.sales = [];
+        memory = data;
+        return data;
+    }
+    function writeStore(data) {
+        memory = data;
+        try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch (e) { return false; }
+    }
+    var store = readStore();
+    var storageOk = (function () { try { localStorage.setItem('asnaf.probe', '1'); localStorage.removeItem('asnaf.probe'); return true; } catch (e) { return false; } })();
+
+    function uid(p) { return p + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
+
+    /* ---------- small helpers ---------- */
+    function startOfToday() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    function daysLeft(expiry, today) {
+        if (!expiry) return Infinity;
+        var p = String(expiry).split('-').map(Number);
+        if (!p[0] || !p[1] || !p[2]) return Infinity;
+        return Math.round((new Date(p[0], p[1] - 1, p[2]).getTime() - today.getTime()) / 86400000);
+    }
+    function levelOf(days) { return !isFinite(days) ? 'none' : days < 0 ? 'expired' : days <= NEAR_DAYS ? 'near' : 'ok'; }
+    function fmtDate(expiry) { var p = String(expiry || '').split('-'); return p[0] && p[1] && p[2] ? p[2] + '/' + p[1] + '/' + p[0] : (expiry || ''); }
+    function fmtNum(n) { var r = Math.round(n * 100) / 100; return r.toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+    function money(n) { return fmtNum(n) + ' ' + CUR; }
+    function describe(days) {
+        if (!isFinite(days)) return 'بدون تاريخ';
+        if (days < 0) return 'منتهي من ' + (-days) + ' يوم';
+        if (days === 0) return 'ينتهي النهارده';
+        if (days === 1) return 'فاضل يوم';
+        if (days < 31) return 'فاضل ' + days + ' يوم';
+        var m = Math.floor(days / 30);
+        return 'فاضل ' + m + ' ' + (m <= 10 ? 'شهور' : 'شهر');
+    }
+    function statusWord(level) { return level === 'expired' ? 'منتهي' : level === 'near' ? 'قرب ينتهي' : level === 'ok' ? 'تمام' : 'بدون تاريخ'; }
+    function latin(t) {
+        return String(t || '').replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x660); })
+            .replace(/[\u06f0-\u06f9]/g, function (c) { return String(c.charCodeAt(0) - 0x6f0); }).replace(/\u066b/g, '.');
+    }
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+    function parseDate(text) {
+        var v = latin(text).trim();
+        if (!v) return '';
+        var pad = function (n) { return String(n).padStart(2, '0'); };
+        function valid(y, mo, d) {
+            if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > new Date(y, mo, 0).getDate()) return null;
+            return y + '-' + pad(mo) + '-' + pad(d);
+        }
+        var m = v.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+        if (m) return valid(+m[1], +m[2], +m[3]);
+        m = v.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/);
+        if (m) return valid(+m[3] < 100 ? 2000 + +m[3] : +m[3], +m[2], +m[1]);
+        m = v.match(/^(\d{1,2})[-/.](\d{2}|\d{4})$/);
+        if (m) { var y = +m[2] < 100 ? 2000 + +m[2] : +m[2]; return valid(y, +m[1], new Date(y, +m[1], 0).getDate()); }
+        return null;
+    }
+
+    /* ---------- view state ---------- */
+    var view = { filter: 'all', query: '', codeOnly: false, form: null, sellId: null, sellQty: '', msg: '', err: '', importOpen: false, importText: '', exportOpen: false, invoiceMsg: '', dateMsg: '' };
+
+    function rows() {
+        var today = startOfToday();
+        return store.items.map(function (item) {
+            var days = item.expiry ? daysLeft(item.expiry, today) : Infinity;
+            return { item: item, days: days, level: levelOf(days) };
+        }).sort(function (a, b) {
+            if (a.days === b.days) return String(a.item.name || '').localeCompare(String(b.item.name || ''), 'ar');
+            return a.days - b.days;
+        });
+    }
+
+    function totals() {
+        var r = rows(), today = startOfToday().getTime();
+        var cost = 0, sale = 0, profit = 0, noCost = 0;
+        r.forEach(function (x) {
+            var q = x.item.qty || 0;
+            if (x.item.cost != null) cost += x.item.cost * q; else noCost++;
+            if (x.item.price != null) sale += x.item.price * q;
+            if (x.item.cost != null && x.item.price != null) profit += (x.item.price - x.item.cost) * q;
+        });
+        var soldToday = 0, profitToday = 0;
+        store.sales.forEach(function (s) {
+            if ((s.at || 0) >= today) {
+                soldToday += s.qty || 0;
+                if (s.cost != null && s.price != null) profitToday += (s.price - s.cost) * (s.qty || 0);
+            }
+        });
+        return { rows: r, cost: cost, sale: sale, profit: profit, noCost: noCost, soldToday: soldToday, profitToday: profitToday };
+    }
+
+    /* ---------- render ---------- */
+    function app() { return document.getElementById('app'); }
+
+    function brand() {
+        return '<div class="brand"><img src="' + ICON + '" alt=""><div><div class="t">أصناف الصيدلية</div>' +
+            '<div class="s">' + store.items.length + ' صنف على الموبايل</div></div></div>';
+    }
+
+    function render() {
+        var t = totals();
+        var today = startOfToday();
+        var expired = t.rows.filter(function (x) { return x.level === 'expired'; }).length;
+        var near = t.rows.filter(function (x) { return x.level === 'near'; }).length;
+        var monthRows = t.rows.filter(function (x) { return isFinite(x.days) && x.days <= MONTH_DAYS; });
+        var reviewRows = t.rows.filter(function (x) { return x.item.review === true; });
+        var q = view.query.trim().toLowerCase();
+        var shown = t.rows.filter(function (x) {
+            if (view.filter === 'expired' && x.level !== 'expired') return false;
+            if (view.filter === 'near' && x.level !== 'near') return false;
+            if (view.filter === 'month' && !(isFinite(x.days) && x.days <= MONTH_DAYS)) return false;
+            if (!q) return true;
+            var hay = view.codeOnly ? (x.item.barcode || '') : ((x.item.name || '') + ' ' + (x.item.batch || '') + ' ' + (x.item.barcode || ''));
+            return hay.toLowerCase().indexOf(q) >= 0;
+        });
+
+        var html = '';
+        html += brand();
+        if (!storageOk) html += '<div class="banner">المتصفح ده مش بيحفظ البيانات، أي حاجة تكتبها هتضيع لما تقفل الصفحة. افتح التطبيق من اللينك على الموبايل عشان يتحفظ.</div>';
+        html += '<p class="note" style="margin:0 0 12px">سجّل الصنف بالباركود أو بإيدك، وشوف اللي قرب ينتهي وأرباح كل صنف. كل حاجة بتتحفظ على الموبايل وبتشتغل بدون نت.</p>';
+
+        html += '<div class="counts">' +
+            '<button class="count red' + (view.filter === 'expired' ? ' on' : '') + '" data-act="filter" data-v="expired"><b>' + expired + '</b><span>منتهي</span></button>' +
+            '<button class="count month' + (view.filter === 'month' ? ' on' : '') + '" data-act="filter" data-v="month"><b>' + monthRows.length + '</b><span>خلال شهر</span></button>' +
+            '<button class="count orange' + (view.filter === 'near' ? ' on' : '') + '" data-act="filter" data-v="near"><b>' + near + '</b><span>أقل من 3 شهور</span></button>' +
+            '</div>';
+
+        html += '<div class="card"><div class="alert-head"><h2>محتاج انتباه</h2><span class="meta">' + (monthRows.length ? monthRows.length + ' صنف' : 'مفيش') + '</span></div>' +
+            '<p class="note">منتهي أو هيخلص خلال 30 يوم.</p>';
+        if (!monthRows.length) html += '<p class="note" style="margin-top:8px">مفيش صنف بينتهي في الشهر الجاي.</p>';
+        else {
+            html += '<ul class="alert-list">';
+            monthRows.forEach(function (x) {
+                html += '<li><span class="dot" style="width:10px;height:10px;border-radius:50%;flex:none;background:' + (x.level === 'expired' ? 'var(--red)' : 'var(--orange)') + '"></span>' +
+                    '<span>' + esc(x.item.name || 'بدون اسم') + '<br><span class="meta">الكمية ' + (x.item.qty || 0) + '</span></span>' +
+                    '<span class="when"><b>' + fmtDate(x.item.expiry) + '</b><span>' + describe(x.days) + '</span></span></li>';
+            });
+            html += '</ul>';
+        }
+        html += '<div class="actions"><button class="btn ghost small" data-act="share-expiring">ابعت قايمة اللي قرب ينتهي</button></div></div>';
+
+        html += '<div class="searchbar"><input type="search" id="q" placeholder="' + (view.codeOnly ? 'اكتب أو امسح الباركود' : 'ابحث بالاسم أو الباركود') + '" value="' + esc(view.query) + '">' +
+            '<button class="chip' + (view.codeOnly ? ' on' : '') + '" data-act="code-only">بالباركود</button></div>';
+
+        html += '<div class="actions" style="margin:0 0 12px"><button class="btn" data-act="scan">مسح باركود بالكاميرا</button>' +
+            '<button class="btn" data-act="new">+ صنف جديد</button></div>';
+
+        /* invoice photo */
+        html += '<div class="card"><div class="alert-head"><h2>فاتورة المخزن</h2><span class="meta">' + (reviewRows.length ? reviewRows.length + ' سطر محتاج مراجعة' : 'مفيش سطور للمراجعة') + '</span></div>' +
+            '<p class="note">صوّر الفاتورة المطبوعة، والتطبيق يجهز الصورة ويبعتها للمساعد في تليجرام، وهو يقرا الأصناف والكميات والأسعار وينزّلها هنا.</p>' +
+            '<div class="actions"><button class="btn" data-act="invoice">إدخال فاتورة</button>' + (view.invoiceMsg ? '' : '') + '</div>' +
+            (view.invoiceMsg ? '<p class="hint" style="margin-top:10px">' + esc(view.invoiceMsg) + '</p>' : '') +
+            '<input type="file" accept="image/*" capture="environment" id="invoiceFile" hidden></div>';
+
+        /* review rows */
+        if (reviewRows.length) {
+            html += '<div class="card"><div class="alert-head"><h2>سطور محتاجة مراجعة</h2><span class="meta">' + reviewRows.length + ' سطر</span></div>' +
+                '<p class="note">دي سطور اتقرت من فاتورة ومش متأكد منها. افتح السطر وصحّحه، وبمجرد ما تحفظه بيطلع من القايمة دي.</p><ul class="list" style="margin-top:10px">';
+            reviewRows.forEach(function (x) {
+                html += '<li class="item near"><div class="top"><span class="dot"></span>' +
+                    '<button class="main" data-act="edit" data-id="' + x.item.id + '"><span class="name">' + esc(x.item.name || 'سطر من غير اسم') + '<span class="flag">راجع</span></span>' +
+                    '<span class="line">الكمية ' + (x.item.qty || 0) + (x.item.expiry ? ' · ينتهي ' + fmtDate(x.item.expiry) : '') + '</span></button></div></li>';
+            });
+            html += '</ul></div>';
+        }
+
+        /* form */
+        if (view.form) html += formHtml(view.form);
+
+        /* sold today */
+        html += '<div class="sold"><span>اتباع النهارده: <b>' + t.soldToday + '</b> علبة' + (t.profitToday ? ' · ربح <b>' + money(t.profitToday) + '</b>' : '') + '</span>' +
+            (store.sales.length ? '<button class="linkish" data-act="undo-sale">تراجع عن آخر بيع</button>' : '') + '</div>';
+        if (view.msg) html += '<p class="hint">' + esc(view.msg) + '</p>';
+
+        /* list */
+        html += '<ul class="list">';
+        shown.forEach(function (x) {
+            var it = x.item, unit = (it.cost != null && it.price != null) ? it.price - it.cost : null;
+            html += '<li class="item ' + x.level + '"><div class="top"><span class="dot"></span>' +
+                '<button class="main" data-act="edit" data-id="' + it.id + '">' +
+                '<span class="name">' + esc(it.name || 'بدون اسم') + (it.review === true ? '<span class="flag">راجع</span>' : '') + '</span>' +
+                '<span class="line">' + (it.batch ? 'تشغيلة ' + esc(it.batch) + (it.barcode ? ' · ' : '') : '') + (it.barcode ? 'باركود ' + esc(it.barcode) : '') + '</span>' +
+                '<span class="line">الكمية ' + (it.qty || 0) +
+                (it.cost != null ? ' · شراء ' + fmtNum(it.cost) : '') +
+                (it.price != null ? ' · بيع ' + fmtNum(it.price) : '') +
+                (unit != null ? ' · <span class="' + (unit < 0 ? 'loss' : '') + '" style="' + (unit < 0 ? '' : 'color:var(--green)') + '">ربح ' + fmtNum(unit) + '</span>' : ' · سعر ناقص') + '</span>' +
+                '<span class="line">' + (it.expiry ? fmtDate(it.expiry) : 'بدون تاريخ') + ' · ' + describe(x.days) + '</span>' +
+                '</button>' +
+                '<span class="sell"><button class="primary" data-act="sell" data-id="' + it.id + '" ' + ((it.qty || 0) < 1 ? 'disabled' : '') + '>بيع</button>' +
+                '<button data-act="sell-more" data-id="' + it.id + '">أكتر</button></span></div>';
+            if (view.sellId === it.id) {
+                html += '<div style="padding:0 14px 12px"><div class="searchbar" style="margin:0">' +
+                    '<input type="number" inputmode="numeric" min="1" id="sellQty" placeholder="الكمية المباعة" value="' + esc(view.sellQty) + '">' +
+                    '<button class="btn small" data-act="sell-confirm" data-id="' + it.id + '">تأكيد</button></div></div>';
+            }
+            html += '</li>';
+        });
+        html += '</ul>';
+        if (!shown.length) {
+            html += '<p class="empty">' + (store.items.length === 0 ? 'لسه مفيش أصناف. دوس «صنف جديد» أو «مسح باركود بالكاميرا».' : (view.query ? 'مفيش نتائج مطابقة.' : 'مفيش أصناف في الفلتر ده.')) + '</p>';
+        }
+
+        /* summary */
+        html += '<div class="card" style="margin-top:12px"><div class="summary">' +
+            '<span>قيمة المخزون بالتكلفة <b>' + money(t.cost) + '</b></span>' +
+            '<span>قيمته بسعر البيع <b>' + money(t.sale) + '</b></span>' +
+            '<span>الربح المتوقع لو اتباع كله <b>' + money(t.profit) + '</b></span>' +
+            (t.noCost ? '<span class="note">' + t.noCost + ' صنف من غير سعر شراء، مش داخل في الحساب.</span>' : '') +
+            '</div></div>';
+
+        /* export / import */
+        html += '<div class="card"><button class="linkish" data-act="export-toggle">' + (view.exportOpen ? 'قفل التصدير' : 'تصدير شيت Excel') + '</button>';
+        if (view.exportOpen) {
+            html += '<p class="note" style="margin-top:8px">ينزل ملف CSV يفتح في إكسل، سطر لكل صنف وسطر إجمالي في الآخر.</p>' +
+                '<div class="actions"><button class="btn" data-act="export-csv">نزّل CSV</button>' +
+                '<button class="btn ghost" data-act="copy-tsv">انسخ للصق في إكسل</button></div>' +
+                '<textarea class="mono" rows="6" readonly style="margin-top:10px">' + esc(tsvText()) + '</textarea>';
+        }
+        html += '</div>';
+
+        html += '<div class="card"><button class="linkish" data-act="import-toggle">' + (view.importOpen ? 'قفل الاستيراد' : 'استيراد قايمة') + '</button>';
+        if (view.importOpen) {
+            html += '<p class="note" style="margin-top:8px">سطر لكل صنف: اسم الصنف | التشغيلة | تاريخ الانتهاء | الكمية | سعر الشراء | سعر البيع | الباركود<br>التاريخ ممكن يتساب فاضي، وينفع تلصق من إكسل.</p>' +
+                '<textarea rows="5" id="importText" placeholder="باراسيتامول 500 | A1021 | 03/2027 | 12 | 18 | 25 | 6221001">' + esc(view.importText) + '</textarea>' +
+                '<div class="actions"><button class="btn" data-act="import-run">استورد</button></div>';
+        }
+        html += '</div>';
+
+        html += '<footer>البيانات محفوظة على الموبايل ده بس، مش على أي سيرفر.<br>الترتيب بالأقرب انتهاءً. أحمر = منتهي، برتقالي = أقل من 90 يوم.</footer>';
+
+        app().innerHTML = html;
+        var qi = document.getElementById('q');
+        if (qi && view.query) { qi.focus(); var v = qi.value; qi.value = ''; qi.value = v; }
+    }
+
+    function formHtml(f) {
+        var d = f.draft;
+        var unit = null, total = null;
+        if (d.cost !== '' && d.price !== '') {
+            var c = Number(d.cost), p = Number(d.price);
+            if (isFinite(c) && isFinite(p)) { unit = p - c; total = unit * (Number(d.qty || 0) || 0); }
+        }
+        var html = '<div class="form">';
+        html += '<h3>' + (f.id ? 'تعديل الصنف' : 'صنف جديد') + '</h3>';
+        if (f.hint) html += '<p class="hint">' + esc(f.hint) + '</p>';
+        html += '<label>اسم الصنف<input id="f-name" value="' + esc(d.name) + '" autocomplete="off"></label>';
+        html += '<label>باركود<span style="display:flex;gap:8px"><input id="f-barcode" dir="ltr" inputmode="numeric" value="' + esc(d.barcode) + '" style="flex:1">' +
+            '<button class="chip" data-act="scan">امسح</button></span></label>';
+        html += '<div class="two"><label>رقم التشغيلة<input id="f-batch" dir="ltr" value="' + esc(d.batch) + '"></label>' +
+            '<label>تاريخ الصلاحية<input id="f-expiry" dir="ltr" type="date" value="' + esc(d.expiry) + '"></label></div>';
+        html += '<div class="actions" style="margin:0 0 10px"><button class="btn ghost small" data-act="date-photo">📷 اقرا التاريخ من صورة</button></div>';
+        if (view.dateMsg) html += '<p class="hint">' + esc(view.dateMsg) + '</p>';
+        html += '<input type="file" accept="image/*" capture="environment" id="dateFile" hidden>';
+        html += '<div class="three"><label>الكمية<input id="f-qty" dir="ltr" type="number" inputmode="numeric" min="0" value="' + esc(d.qty) + '"></label>' +
+            '<label>سعر الشراء<input id="f-cost" dir="ltr" type="number" inputmode="decimal" min="0" value="' + esc(d.cost) + '"></label>' +
+            '<label>سعر البيع<input id="f-price" dir="ltr" type="number" inputmode="decimal" min="0" value="' + esc(d.price) + '"></label></div>';
+        html += '<p class="profit" id="profitLine">' + (unit != null
+            ? 'ربح الوحدة <b>' + money(unit) + '</b>' + (total != null && total !== 0 ? ' · إجمالي <b>' + money(total) + '</b>' : '')
+            : 'اكتب سعر الشراء والبيع وأنا أحسب الربح.') + '</p>';
+        if (view.err) html += '<p class="err">' + esc(view.err) + '</p>';
+        html += '<div class="actions"><button class="btn" data-act="save">حفظ</button>' +
+            '<button class="btn ghost" data-act="cancel">إلغاء</button>' +
+            (f.id ? '<button class="btn ghost" data-act="delete" data-id="' + f.id + '">' + (f.confirm ? 'تأكيد الحذف' : 'حذف') + '</button>' : '') +
+            '</div></div>';
+        return html;
+    }
+
+    /* ---------- export / import ---------- */
+    function exportRows() {
+        return rows().map(function (x) {
+            var it = x.item, q = it.qty || 0;
+            var unit = (it.cost != null && it.price != null) ? it.price - it.cost : null;
+            return [it.name || '', it.barcode || '', it.batch || '', it.expiry ? fmtDate(it.expiry) : '', String(q),
+                it.cost == null ? '' : fmtNum(it.cost), it.price == null ? '' : fmtNum(it.price),
+                unit == null ? '' : fmtNum(unit), unit == null ? '' : fmtNum(unit * q), statusWord(x.level)];
+        });
+    }
+    var HEAD = ['الاسم', 'الباركود', 'التشغيلة', 'تاريخ الانتهاء', 'الكمية', 'سعر الشراء', 'سعر البيع', 'ربح الوحدة', 'ربح إجمالي', 'الحالة'];
+    function tsvText() { return [HEAD].concat(exportRows()).map(function (r) { return r.join('\t'); }).join('\n'); }
+    function csvText() {
+        return '\ufeff' + [HEAD].concat(exportRows()).map(function (r) {
+            return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+        }).join('\r\n');
+    }
+    function download(name, text, type) {
+        try {
+            var blob = new Blob([text], { type: type });
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = name;
+            document.body.appendChild(a); a.click();
+            setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+            return true;
+        } catch (e) { return false; }
+    }
+    function parseList(text) {
+        var seen = {}, added = 0, skipped = 0, bad = 0;
+        store.items.forEach(function (i) { seen[(i.name || '').trim() + '|' + (i.batch || '').trim() + '|' + (i.expiry || '')] = 1; });
+        String(text).split(/\r?\n/).forEach(function (raw) {
+            if (!raw.trim()) return;
+            var c = raw.split(/\||\t/).map(function (s) { return s.trim(); });
+            var name = c[0] || '', batch = c[1] || '', dateTxt = c[2] || '', qtyTxt = c[3] || '', costTxt = c[4] || '', priceTxt = c[5] || '', code = c[6] || '';
+            if (!name) { bad++; return; }
+            var expiry = dateTxt === '' ? '' : parseDate(dateTxt);
+            if (expiry === null) { bad++; return; }
+            var qty = qtyTxt === '' ? 0 : Number(latin(qtyTxt));
+            if (!isFinite(qty) || qty < 0) { bad++; return; }
+            var cost = costTxt === '' ? null : Number(latin(costTxt));
+            var price = priceTxt === '' ? null : Number(latin(priceTxt));
+            if (cost !== null && (!isFinite(cost) || cost < 0)) { bad++; return; }
+            if (price !== null && (!isFinite(price) || price < 0)) { bad++; return; }
+            var key = name + '|' + batch + '|' + expiry;
+            if (seen[key]) { skipped++; return; }
+            seen[key] = 1;
+            store.items.push({ id: uid('it-'), name: name, batch: batch, barcode: latin(code), expiry: expiry, qty: qty, cost: cost, price: price, review: false });
+            added++;
+        });
+        writeStore(store);
+        return { added: added, skipped: skipped, bad: bad };
+    }
+
+    /* ---------- actions ---------- */
+    function draftFrom(item) {
+        return {
+            name: item.name || '', batch: item.batch || '', barcode: item.barcode || '',
+            expiry: item.expiry || '', qty: item.qty === undefined ? '1' : String(item.qty),
+            cost: item.cost == null ? '' : String(item.cost), price: item.price == null ? '' : String(item.price)
+        };
+    }
+    function openForm(item, hint) {
+        view.err = ''; view.dateMsg = ''; view.msg = '';
+        view.form = item
+            ? { id: item.id, draft: draftFrom(item), hint: hint || '', confirm: false }
+            : { id: null, draft: { name: '', batch: '', barcode: '', expiry: '', qty: '1', cost: '', price: '' }, hint: hint || '', confirm: false };
+        render();
+    }
+    function readForm() {
+        function v(id) { var el = document.getElementById(id); return el ? el.value : ''; }
+        return { name: v('f-name'), batch: v('f-batch'), barcode: v('f-barcode'), expiry: v('f-expiry'), qty: v('f-qty'), cost: v('f-cost'), price: v('f-price') };
+    }
+    function saveForm() {
+        if (!view.form) return;
+        var d = readForm();
+        if (!d.name.trim()) { view.err = 'اكتب اسم الصنف'; view.form.draft = d; return render(); }
+        var qty = Number(d.qty || 0);
+        if (!isFinite(qty) || qty < 0) { view.err = 'الكمية لازم تكون رقم'; view.form.draft = d; return render(); }
+        var cost = d.cost.trim() === '' ? null : Number(d.cost);
+        if (cost !== null && (!isFinite(cost) || cost < 0)) { view.err = 'سعر الشراء لازم يكون رقم'; view.form.draft = d; return render(); }
+        var price = d.price.trim() === '' ? null : Number(d.price);
+        if (price !== null && (!isFinite(price) || price < 0)) { view.err = 'سعر البيع لازم يكون رقم'; view.form.draft = d; return render(); }
+        var props = { name: d.name.trim(), batch: d.batch.trim(), barcode: d.barcode.trim(), expiry: d.expiry, qty: qty, cost: cost, price: price, review: false };
+        if (view.form.id) {
+            store.items = store.items.map(function (i) { return i.id === view.form.id ? Object.assign({}, i, props) : i; });
+        } else {
+            store.items.push(Object.assign({ id: uid('it-') }, props));
+        }
+        writeStore(store);
+        view.form = null; view.err = ''; view.msg = 'تم الحفظ.';
+        render();
+    }
+    function deleteItem(id) {
+        store.items = store.items.filter(function (i) { return i.id !== id; });
+        writeStore(store);
+        view.form = null; view.msg = 'تم الحذف.'; render();
+    }
+    function sell(item, n) {
+        var have = item.qty || 0;
+        if (!isFinite(n) || n < 1) { view.msg = 'اكتب كمية صحيحة'; return render(); }
+        if (have < 1) { view.msg = (item.name || '') + ': الكمية خلصت'; return render(); }
+        var sold = Math.min(n, have);
+        store.items = store.items.map(function (i) { return i.id === item.id ? Object.assign({}, i, { qty: have - sold }) : i; });
+        store.sales.push({ id: uid('sa-'), itemId: item.id, name: item.name || '', qty: sold, at: Date.now(), cost: item.cost == null ? null : item.cost, price: item.price == null ? null : item.price });
+        writeStore(store);
+        view.sellId = null; view.sellQty = '';
+        view.msg = 'تم بيع ' + sold + ' من ' + (item.name || '') + ' (باقي ' + (have - sold) + ')';
+        render();
+    }
+    function undoSale() {
+        var last = store.sales[store.sales.length - 1];
+        if (!last) return;
+        store.items = store.items.map(function (i) { return i.id === last.itemId ? Object.assign({}, i, { qty: (i.qty || 0) + (last.qty || 0) }) : i; });
+        store.sales = store.sales.slice(0, -1);
+        writeStore(store);
+        view.msg = 'تم التراجع عن آخر بيع'; render();
+    }
+    function shareExpiring() {
+        var t = totals();
+        var list = t.rows.filter(function (x) { return isFinite(x.days) && x.days <= MONTH_DAYS; });
+        var text = list.length
+            ? 'أصناف هتنتهي خلال شهر في الصيدلية:\n' + list.map(function (x) { return '• ' + (x.item.name || '') + ' — ' + fmtDate(x.item.expiry) + ' (' + describe(x.days) + ')'; }).join('\n')
+            : 'مفيش صنف بينتهي خلال الشهر الجاي.';
+        if (navigator.share) { navigator.share({ text: text }).catch(function () { }); return; }
+        if (navigator.clipboard) { navigator.clipboard.writeText(text).then(function () { view.msg = 'اتنسخت القايمة، الصقها في واتساب أو تليجرام.'; render(); }).catch(function () { view.msg = text; render(); }); return; }
+        view.msg = text; render();
+    }
+    function scanBarcode() {
+        var Detector = window.BarcodeDetector;
+        if (!Detector) { view.msg = 'المتصفح ده مش بيدعم قراءة الباركود من صورة. اكتب الباركود في خانته.'; return render(); }
+        var input = document.createElement('input');
+        input.type = 'file'; input.accept = 'image/*'; input.setAttribute('capture', 'environment');
+        input.onchange = function () {
+            var file = input.files && input.files[0];
+            if (!file) return;
+            createImageBitmap(file).then(function (bmp) {
+                var det;
+                try { det = new Detector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'codabar', 'qr_code'] }); }
+                catch (e) { det = new Detector(); }
+                return det.detect(bmp);
+            }).then(function (codes) {
+                var raw = codes && codes.length ? String(codes[0].rawValue || '').trim() : '';
+                if (!raw) { view.msg = 'مقدرتش أقرا باركود في الصورة. قرّب الكاميرا من الباركود أو اكتبه بإيدك.'; return render(); }
+                applyCode(raw);
+            }).catch(function () { view.msg = 'حصلت مشكلة في قراءة الصورة.'; render(); });
+        };
+        input.click();
+    }
+    function applyCode(code) {
+        var known = null;
+        store.items.forEach(function (i) { if ((i.barcode || '').trim() === code) known = i; });
+        if (view.form) {
+            var d = readForm();
+            d.barcode = code;
+            if (known && !d.name.trim()) { d.name = known.name || ''; d.cost = known.cost == null ? '' : String(known.cost); d.price = known.price == null ? '' : String(known.price); }
+            view.form.draft = d;
+            view.form.hint = known ? 'باركود معروف: ' + (known.name || '') + '. راجع التاريخ.' : 'باركود جديد، كمّل البيانات.';
+            return render();
+        }
+        if (known) {
+            openForm(known, 'باركود مسجل باسم ' + (known.name || '') + '. عدّل اللي محتاج تعديل.');
+            return;
+        }
+        openForm(null, 'باركود جديد: ' + code);
+        var el = document.getElementById('f-barcode');
+        if (el) el.value = code;
+    }
+
+    /* ---------- photos ---------- */
+    function compressPhoto(file, maxSide, quality) {
+        return createImageBitmap(file).then(function (bmp) {
+            var scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+            var cv = document.createElement('canvas');
+            cv.width = Math.round(bmp.width * scale); cv.height = Math.round(bmp.height * scale);
+            var ctx = cv.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+            ctx.filter = 'grayscale(1)';
+            ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+            ctx.filter = 'none';
+            return new Promise(function (res) { cv.toBlob(function (b) { res(b); }, 'image/jpeg', quality); });
+        });
+    }
+    function invoicePhoto(file) {
+        view.invoiceMsg = 'بجهّز الصورة…'; render();
+        compressPhoto(file, 1700, 0.72).then(function (blob) {
+            if (!blob) throw new Error('no blob');
+            var f = new File([blob], 'invoice-' + Date.now() + '.jpg', { type: 'image/jpeg' });
+            var kb = Math.round(blob.size / 1024);
+            if (navigator.canShare && navigator.canShare({ files: [f] })) {
+                view.invoiceMsg = 'اختار تليجرام من القايمة وابعت الصورة للمساعد. الحجم ' + kb + ' ك.ب.';
+                render();
+                return navigator.share({ files: [f], title: 'فاتورة المخزن' }).catch(function () { });
+            }
+            download(f.name, blob, 'image/jpeg');
+            view.invoiceMsg = 'نزّلت الصورة (' + kb + ' ك.ب). ابعتها للمساعد في تليجرام وهو ينزّل السطور هنا.';
+            render();
+        }).catch(function () {
+            view.invoiceMsg = 'مقدرتش أجهز الصورة. جرّب تصورها تاني.';
+            render();
+        });
+    }
+    function datePhoto(file) {
+        if (!window.PharmacyOCR || !window.PharmacyOCR.readExpiryFromFile) { view.dateMsg = 'قارئ التاريخ مش متاح.'; return render(); }
+        view.dateMsg = 'بقرا الصورة…'; render();
+        window.PharmacyOCR.readExpiryFromFile(file).then(function (res) {
+            if (res && res.status === 'ok' && res.iso) {
+                var el = document.getElementById('f-expiry');
+                if (el) el.value = res.iso;
+                view.dateMsg = 'قريت ' + (res.text || res.iso) + '. راجع التاريخ قبل الحفظ.';
+            } else {
+                view.dateMsg = (res && res.message) || 'مقدرتش أقرا التاريخ بوضوح. اكتبه بإيدك.';
+            }
+            render();
+        }).catch(function () { view.dateMsg = 'مقدرتش أقرا التاريخ. اكتبه بإيدك.'; render(); });
+    }
+
+    /* ---------- events ---------- */
+    document.addEventListener('click', function (e) {
+        var el = e.target.closest('[data-act]');
+        if (!el) return;
+        var act = el.getAttribute('data-act');
+        var id = el.getAttribute('data-id');
+        if (act === 'filter') { var v = el.getAttribute('data-v'); view.filter = view.filter === v ? 'all' : v; return render(); }
+        if (act === 'code-only') { view.codeOnly = !view.codeOnly; return render(); }
+        if (act === 'new') return openForm(null);
+        if (act === 'edit') { var it = store.items.filter(function (i) { return i.id === id; })[0]; return openForm(it || null); }
+        if (act === 'save') return saveForm();
+        if (act === 'cancel') { view.form = null; view.err = ''; view.dateMsg = ''; return render(); }
+        if (act === 'delete') {
+            if (!view.form || !view.form.confirm) { view.form.confirm = true; return render(); }
+            return deleteItem(id);
+        }
+        if (act === 'sell') { var i2 = store.items.filter(function (i) { return i.id === id; })[0]; if (i2) sell(i2, 1); return; }
+        if (act === 'sell-more') { view.sellId = view.sellId === id ? null : id; view.sellQty = ''; return render(); }
+        if (act === 'sell-confirm') { var i3 = store.items.filter(function (i) { return i.id === id; })[0]; var q = document.getElementById('sellQty'); if (i3) sell(i3, Number(q ? q.value : 0)); return; }
+        if (act === 'undo-sale') return undoSale();
+        if (act === 'share-expiring') return shareExpiring();
+        if (act === 'scan') return scanBarcode();
+        if (act === 'invoice') { var f1 = document.getElementById('invoiceFile'); if (f1) f1.click(); return; }
+        if (act === 'date-photo') { var f2 = document.getElementById('dateFile'); if (f2) f2.click(); return; }
+        if (act === 'export-toggle') { view.exportOpen = !view.exportOpen; return render(); }
+        if (act === 'import-toggle') { view.importOpen = !view.importOpen; return render(); }
+        if (act === 'export-csv') { download('asnaf-' + new Date().toISOString().slice(0, 10) + '.csv', csvText(), 'text/csv;charset=utf-8'); view.msg = 'نزّل الملف.'; return render(); }
+        if (act === 'copy-tsv') {
+            var tsv = tsvText();
+            if (navigator.clipboard) navigator.clipboard.writeText(tsv).then(function () { view.msg = 'اتنسخ. الصقه في إكسل.'; render(); }).catch(function () { view.msg = 'النسخ مش شغال، علّم على الكلام وانسخه بإيدك.'; render(); });
+            else { view.msg = 'النسخ مش شغال، علّم على الكلام وانسخه بإيدك.'; render(); }
+            return;
+        }
+        if (act === 'import-run') {
+            var ta = document.getElementById('importText');
+            var r = parseList(ta ? ta.value : '');
+            view.importText = '';
+            view.msg = 'اتضاف ' + r.added + ' صنف' + (r.skipped ? ' · ' + r.skipped + ' مكرر اتخطى' : '') + (r.bad ? ' · ' + r.bad + ' سطر فيه مشكلة' : '');
+            return render();
+        }
+    });
+
+    document.addEventListener('input', function (e) {
+        if (e.target && e.target.id === 'q') { view.query = e.target.value; var pos = e.target.selectionStart; render(); var q = document.getElementById('q'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) { } } return; }
+        if (e.target && e.target.id === 'sellQty') { view.sellQty = e.target.value; return; }
+        if (e.target && e.target.id === 'importText') { view.importText = e.target.value; return; }
+        if (view.form && e.target && /^f-(qty|cost|price)$/.test(e.target.id)) {
+            view.form.draft = readForm();
+            var unit = null, total = null;
+            if (view.form.draft.cost !== '' && view.form.draft.price !== '') {
+                var c = Number(view.form.draft.cost), p = Number(view.form.draft.price);
+                if (isFinite(c) && isFinite(p)) { unit = p - c; total = unit * (Number(view.form.draft.qty || 0) || 0); }
+            }
+            var node = document.getElementById('profitLine');
+            if (node) node.innerHTML = unit != null
+                ? 'ربح الوحدة <b>' + money(unit) + '</b>' + (total ? ' · إجمالي <b>' + money(total) + '</b>' : '')
+                : 'اكتب سعر الشراء والبيع وأنا أحسب الربح.';
+        }
+    });
+
+    document.addEventListener('change', function (e) {
+        if (e.target && e.target.id === 'invoiceFile') { var f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) invoicePhoto(f); return; }
+        if (e.target && e.target.id === 'dateFile') { var g = e.target.files && e.target.files[0]; e.target.value = ''; if (g) datePhoto(g); return; }
+        if (e.target && e.target.id === 'f-expiry') { if (view.form) { view.form.draft = readForm(); } }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && view.form && e.target && /^f-(name|barcode|batch|qty|cost|price)$/.test(e.target.id)) { e.preventDefault(); saveForm(); }
+        if (e.key === 'Enter' && e.target && e.target.id === 'sellQty') {
+            var id = view.sellId; var it = store.items.filter(function (i) { return i.id === id; })[0];
+            if (it) sell(it, Number(e.target.value));
+        }
+    });
+
+    /* expose a few helpers for tests */
+    window.Asnaf = {
+        parseList: parseList, parseDate: parseDate, daysLeft: daysLeft, levelOf: levelOf, describe: describe,
+        store: function () { return store; }, render: render, setView: function (v) { Object.assign(view, v); }
+    };
+
+    render();
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('3-sw.js').catch(function () { });
+        });
+    }
+})();
+
+</script>
+</body>
+</html>
