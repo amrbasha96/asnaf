@@ -6,9 +6,9 @@
 <title>أصناف الصيدلية</title>
 <meta name="description" content="مخزون الصيدلية: الصلاحيات والأسعار والأرباح، على الموبايل ويشتغل بدون نت.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="4-icon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="6-icon-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="5-icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="أصناف الصيدلية">
@@ -101,6 +101,8 @@ footer{font-size:12px;color:var(--ink2);text-align:center;margin-top:18px;line-h
 <body>
 <div class="wrap" id="app"></div>
 <script>
+
+
 (function(){
 'use strict';
 // Reading a printed expiry date out of a photo, without any OCR library.
@@ -1002,6 +1004,8 @@ async function readExpiryFromFile(file) {
 window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
 })();
 
+
+
 </script>
 <script>
 /* أصناف الصيدلية - standalone app.
@@ -1322,20 +1326,59 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             return true;
         } catch (e) { return false; }
     }
+    function splitRow(raw) {
+        if (raw.indexOf('\t') >= 0) return raw.split('\t').map(function (x) { return x.trim(); });
+        if (raw.indexOf('|') >= 0) return raw.split('|').map(function (x) { return x.trim(); });
+        var out = [], cur = '', q = false;
+        for (var i = 0; i < raw.length; i++) {
+            var ch = raw.charAt(i);
+            if (q) {
+                if (ch === '"' && raw.charAt(i + 1) === '"') { cur += '"'; i++; }
+                else if (ch === '"') { q = false; }
+                else { cur += ch; }
+            } else if (ch === '"') { q = true; }
+            else if (ch === ',') { out.push(cur); cur = ''; }
+            else { cur += ch; }
+        }
+        out.push(cur);
+        return out.map(function (x) { return x.trim(); });
+    }
+    function numOf(txt) {
+        var v = latin(String(txt == null ? '' : txt)).replace(/[,\u060c\u066c\s]/g, '');
+        if (v === '') return null;
+        var n = Number(v);
+        return isFinite(n) ? n : NaN;
+    }
+    /* Accepts both the app's own list and the Excel sheet exported from the older
+       hosted version, which starts with a header row and carries barcode and batch
+       before the date. */
     function parseList(text) {
         var seen = {}, added = 0, skipped = 0, bad = 0;
         store.items.forEach(function (i) { seen[(i.name || '').trim() + '|' + (i.batch || '').trim() + '|' + (i.expiry || '')] = 1; });
-        String(text).split(/\r?\n/).forEach(function (raw) {
-            if (!raw.trim()) return;
-            var c = raw.split(/\||\t/).map(function (s) { return s.trim(); });
-            var name = c[0] || '', batch = c[1] || '', dateTxt = c[2] || '', qtyTxt = c[3] || '', costTxt = c[4] || '', priceTxt = c[5] || '', code = c[6] || '';
-            if (!name) { bad++; return; }
+        var lines = String(text).split(/\r?\n/).filter(function (l) { return l.trim() !== ''; });
+        var sheet = false;
+        if (lines.length && lines[0].indexOf('الاسم') >= 0 && (lines[0].indexOf('الباركود') >= 0 || lines[0].indexOf('التشغيلة') >= 0)) {
+            sheet = true;
+            lines.shift();
+        }
+        lines.forEach(function (raw) {
+            var c = splitRow(raw);
+            var name, batch, dateTxt, qtyTxt, costTxt, priceTxt, code;
+            if (sheet) {
+                if ((c[0] || '').indexOf('الإجمالي') === 0) return;
+                name = c[0] || ''; code = c[1] || ''; batch = c[2] || ''; dateTxt = c[3] || '';
+                qtyTxt = c[4] || ''; costTxt = c[5] || ''; priceTxt = c[6] || '';
+            } else {
+                name = c[0] || ''; batch = c[1] || ''; dateTxt = c[2] || ''; qtyTxt = c[3] || '';
+                costTxt = c[4] || ''; priceTxt = c[5] || ''; code = c[6] || '';
+            }
+            if (!name || name.indexOf('الإجمالي') === 0) { if (name) bad++; return; }
             var expiry = dateTxt === '' ? '' : parseDate(dateTxt);
             if (expiry === null) { bad++; return; }
-            var qty = qtyTxt === '' ? 0 : Number(latin(qtyTxt));
+            var qty = qtyTxt === '' ? 0 : numOf(qtyTxt);
             if (!isFinite(qty) || qty < 0) { bad++; return; }
-            var cost = costTxt === '' ? null : Number(latin(costTxt));
-            var price = priceTxt === '' ? null : Number(latin(priceTxt));
+            var cost = costTxt === '' ? null : numOf(costTxt);
+            var price = priceTxt === '' ? null : numOf(priceTxt);
             if (cost !== null && (!isFinite(cost) || cost < 0)) { bad++; return; }
             if (price !== null && (!isFinite(price) || price < 0)) { bad++; return; }
             var key = name + '|' + batch + '|' + expiry;
