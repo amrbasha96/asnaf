@@ -1562,11 +1562,12 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
                 html += '<li class="item"><div class="top"><div class="main">' +
                     '<span class="name">' + esc(r.name || '') + (r.check || r.expiry_unconfirmed ? ' ⚠' : '') + '</span>' +
                     '<span class="line">' + esc(r.batch || 'بدون تشغيلة') + ' · ' + bits.join(' · ') + '</span>' +
-                    '</div><button class="btn ghost small" data-act="inv-drop" data-i="' + i + '">شيل</button></div></li>';
+                    '</div><button class="btn small" data-act="inv-ok" data-i="' + i + '" title="اعتمده وضيفه للمخزون">✓</button>' +
+                    '<button class="btn ghost small" data-act="inv-drop" data-i="' + i + '">شيل</button></div></li>';
             });
             html += '</ul>';
             html += '<div class="actions" style="margin-top:10px"><button class="btn" data-act="inv-add-all">ضيف الكل للمخزون</button></div>';
-            html += '<p class="hint">راجع اللي عليه ⚠ الأول: التاريخ أو سعر الشراء مش متأكد منهم. تقدر تعدل السطر بعد كده من المخزون.</p>';
+            html += '<p class="hint">دوس ✓ على السطر اللي صح يتضاف على طول، أو «ضيف الكل للمخزون» للناس كلها. اللي عليه ⚠ راجعه الأول.</p>';
         }
         if (n) {
             html += '<ul class="list" style="margin-top:10px">';
@@ -1634,28 +1635,39 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         };
         fr.readAsDataURL(view.inv.blob);
     }
+    function pushReadRow(r, confirmed) {
+        if (!r || !r.name) return false;
+        var qty = Number(r.qty);
+        if (!isFinite(qty) || qty <= 0) qty = 1;
+        var cost = r.cost == null ? null : Number(r.cost);
+        var price = r.sale_price == null ? null : Number(r.sale_price);
+        store.items.push({
+            id: uid('it-'),
+            name: String(r.name).trim(),
+            batch: String(r.batch || '').trim(),
+            barcode: '',
+            expiry: r.expiry || '',
+            qty: qty,
+            cost: cost,
+            price: price,
+            review: confirmed ? false : (!!r.check || !!r.expiry_unconfirmed)
+        });
+        return true;
+    }
+    function acceptReadRow(i) {
+        if (!view.inv || !view.inv.rows) return;
+        var r = view.inv.rows[i];
+        if (!r) return;
+        if (!pushReadRow(r, true)) return;
+        writeStore(store);
+        view.inv.rows = view.inv.rows.filter(function (_, k) { return k !== i; });
+        view.msg = 'اتضاف ' + String(r.name || '').trim() + ' للمخزون.';
+        render();
+    }
     function addAllRead() {
         if (!view.inv || !view.inv.rows || !view.inv.rows.length) return;
         var added = 0;
-        view.inv.rows.forEach(function (r) {
-            if (!r || !r.name) return;
-            var qty = Number(r.qty);
-            if (!isFinite(qty) || qty <= 0) qty = 1;
-            var cost = r.cost == null ? null : Number(r.cost);
-            var price = r.sale_price == null ? null : Number(r.sale_price);
-            store.items.push({
-                id: uid('it-'),
-                name: String(r.name).trim(),
-                batch: String(r.batch || '').trim(),
-                barcode: '',
-                expiry: r.expiry || '',
-                qty: qty,
-                cost: cost,
-                price: price,
-                review: !!r.check || !!r.expiry_unconfirmed
-            });
-            added++;
-        });
+        view.inv.rows.forEach(function (r) { if (pushReadRow(r, false)) added++; });
         writeStore(store);
         view.inv.rows = null;
         view.msg = 'اتضاف ' + added + ' سطر للمخزون.';
@@ -1705,6 +1717,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         if (act === 'scan') return scanBarcode();
         if (act === 'invoice') { var f1 = document.getElementById('invoiceFile'); if (f1) f1.click(); return; }
         if (act === 'inv-read') return readInvoice();
+        if (act === 'inv-ok') return acceptReadRow(Number(el.getAttribute('data-i')));
         if (act === 'inv-add-all') return addAllRead();
         if (act === 'inv-drop') return dropReadRow(Number(el.getAttribute('data-i')));
         if (act === 'inv-zoom') { if (view.inv) { view.inv.zoom = !view.inv.zoom; render(); } return; }
@@ -1782,4 +1795,4 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
 
 </script>
 </body>
-</html>
+                  </html>
