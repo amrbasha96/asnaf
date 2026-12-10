@@ -96,6 +96,12 @@ details summary{cursor:pointer;font-size:14px;color:var(--green2);margin-bottom:
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;font-size:13px}
 footer{font-size:12px;color:var(--ink2);text-align:center;margin-top:18px;line-height:1.7}
 .pill{font-size:12px;background:#eef5f2;color:#1f5b4d;border-radius:999px;padding:2px 10px}
+.inv-photo{width:100%;max-height:46vh;object-fit:contain;background:#111;border-radius:14px;display:block;margin:0 auto}
+.inv-zoom{position:fixed;inset:0;z-index:999;background:#000;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px}
+.inv-zoom img{width:100%;max-width:none;display:block}
+.inv-zoom .x{position:fixed;top:10px;left:10px;z-index:1000;background:#fff;color:#111;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700}
+.inv-bar{display:flex;gap:8px;margin:10px 0 0}
+.inv-bar .btn{flex:1}
 </style>
 </head>
 <body>
@@ -1091,7 +1097,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
     }
 
     /* ---------- view state ---------- */
-    var view = { filter: 'all', query: '', codeOnly: false, form: null, sellId: null, sellQty: '', msg: '', err: '', importOpen: false, importText: '', exportOpen: false, invoiceMsg: '', dateMsg: '' };
+    var view = { filter: 'all', query: '', codeOnly: false, form: null, sellId: null, sellQty: '', msg: '', err: '', importOpen: false, importText: '', exportOpen: false, invoiceMsg: '', dateMsg: '', inv: null };
 
     function rows() {
         var today = startOfToday();
@@ -1132,6 +1138,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
     }
 
     function render() {
+        if (view.inv) { app().innerHTML = invHtml(); return; }
         var t = totals();
         var today = startOfToday();
         var expired = t.rows.filter(function (x) { return x.level === 'expired'; }).length;
@@ -1181,8 +1188,8 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
 
         /* invoice photo */
         html += '<div class="card"><div class="alert-head"><h2>فاتورة المخزن</h2><span class="meta">' + (reviewRows.length ? reviewRows.length + ' سطر محتاج مراجعة' : 'مفيش سطور للمراجعة') + '</span></div>' +
-            '<p class="note">صوّر الفاتورة المطبوعة، والتطبيق يجهز الصورة ويبعتها للمساعد في تليجرام، وهو يقرا الأصناف والكميات والأسعار وينزّلها هنا.</p>' +
-            '<div class="actions"><button class="btn" data-act="invoice">إدخال فاتورة</button>' + (view.invoiceMsg ? '' : '') + '</div>' +
+            '<p class="note">صوّر الفاتورة بكاميرا التطبيق. الصورة تفضل جوه التطبيق، وانت تملا السطر من الصورة، وكل سطر بتحفظه بينزل المخزون على طول.</p>' +
+            '<div class="actions"><button class="btn" data-act="invoice">📷 صوّر فاتورة</button>' + (view.invoiceMsg ? '' : '') + '</div>' +
             (view.invoiceMsg ? '<p class="hint" style="margin-top:10px">' + esc(view.invoiceMsg) + '</p>' : '') +
             '<input type="file" accept="image/*" capture="environment" id="invoiceFile" hidden></div>';
 
@@ -1426,8 +1433,12 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         } else {
             store.items.push(Object.assign({ id: uid('it-') }, props));
         }
+        var editing = !!view.form.id;
         writeStore(store);
+        var inInv = !!view.inv;
+        if (inInv && !editing) view.inv.saved.push({ name: props.name, qty: props.qty, expiry: props.expiry });
         view.form = null; view.err = ''; view.msg = 'تم الحفظ.';
+        if (inInv) view.form = { id: null, draft: blankDraft(), hint: 'السطر اللي بعده', confirm: false };
         render();
     }
     function deleteItem(id) {
@@ -1520,19 +1531,44 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             return new Promise(function (res) { cv.toBlob(function (b) { res(b); }, 'image/jpeg', quality); });
         });
     }
+    function blankDraft() { return { name: '', batch: '', barcode: '', expiry: '', qty: '1', cost: '', price: '' }; }
+    function invHtml() {
+        var n = view.inv.saved.length;
+        var html = brand();
+        html += '<div class="card">' +
+            '<div class="alert-head"><h2>فاتورة المخزن</h2><span class="meta">' + (n ? 'اتضاف ' + n + ' سطر' : 'لسه مفيش سطور') + '</span></div>' +
+            '<p class="note">الصورة دي جوه التطبيق وبتفضل هنا لحد ما تقفل الشاشة. املا السطر من الصورة، وكل «حفظ» بينزل المخزون على طول.</p>' +
+            '<img class="inv-photo" src="' + view.inv.url + '" alt="صورة الفاتورة" data-act="inv-zoom">' +
+            '<div class="inv-bar"><button class="btn ghost small" data-act="inv-zoom">تكبير الصورة</button>' +
+            '<button class="btn ghost small" data-act="inv-close">خلصت</button></div>';
+        if (view.msg) html += '<p class="hint" style="margin-top:10px">' + esc(view.msg) + '</p>';
+        if (n) {
+            html += '<ul class="list" style="margin-top:10px">';
+            view.inv.saved.forEach(function (x) {
+                html += '<li class="item"><div class="top"><span class="dot"></span><div class="main">' +
+                    '<span class="name">' + esc(x.name) + '</span>' +
+                    '<span class="line">الكمية ' + x.qty + (x.expiry ? ' · ينتهي ' + fmtDate(x.expiry) : ' · بدون تاريخ') + '</span>' +
+                    '</div></div></li>';
+            });
+            html += '</ul>';
+        }
+        html += '</div>';
+        if (view.form) html += formHtml(view.form);
+        else html += '<div class="actions"><button class="btn" data-act="inv-new">+ سطر جديد من الصورة</button></div>';
+        if (view.inv.zoom) {
+            html += '<div class="inv-zoom" data-act="inv-zoom-off"><img src="' + view.inv.url + '" alt=""></div>' +
+                '<button class="x" data-act="inv-zoom-off">قفل</button>';
+        }
+        return html;
+    }
     function invoicePhoto(file) {
-        view.invoiceMsg = 'بجهّز الصورة…'; render();
-        compressPhoto(file, 1700, 0.72).then(function (blob) {
+        view.invoiceMsg = '';
+        compressPhoto(file, 2200, 0.85).then(function (blob) {
             if (!blob) throw new Error('no blob');
-            var f = new File([blob], 'invoice-' + Date.now() + '.jpg', { type: 'image/jpeg' });
-            var kb = Math.round(blob.size / 1024);
-            if (navigator.canShare && navigator.canShare({ files: [f] })) {
-                view.invoiceMsg = 'اختار تليجرام من القايمة وابعت الصورة للمساعد. الحجم ' + kb + ' ك.ب.';
-                render();
-                return navigator.share({ files: [f], title: 'فاتورة المخزن' }).catch(function () { });
-            }
-            download(f.name, blob, 'image/jpeg');
-            view.invoiceMsg = 'نزّلت الصورة (' + kb + ' ك.ب). ابعتها للمساعد في تليجرام وهو ينزّل السطور هنا.';
+            if (view.inv && view.inv.url) { try { URL.revokeObjectURL(view.inv.url); } catch (e) { } }
+            view.inv = { url: URL.createObjectURL(blob), saved: [], zoom: false };
+            view.msg = ''; view.err = '';
+            view.form = { id: null, draft: blankDraft(), hint: 'السطر الأول من الفاتورة', confirm: false };
             render();
         }).catch(function () {
             view.invoiceMsg = 'مقدرتش أجهز الصورة. جرّب تصورها تاني.';
@@ -1577,6 +1613,13 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         if (act === 'share-expiring') return shareExpiring();
         if (act === 'scan') return scanBarcode();
         if (act === 'invoice') { var f1 = document.getElementById('invoiceFile'); if (f1) f1.click(); return; }
+        if (act === 'inv-zoom') { if (view.inv) { view.inv.zoom = !view.inv.zoom; render(); } return; }
+        if (act === 'inv-zoom-off') { if (view.inv) { view.inv.zoom = false; render(); } return; }
+        if (act === 'inv-close') {
+            if (view.inv) { try { URL.revokeObjectURL(view.inv.url); } catch (e) { } }
+            view.inv = null; view.form = null; view.msg = ''; view.err = ''; return render();
+        }
+        if (act === 'inv-new') { view.form = { id: null, draft: blankDraft(), hint: 'السطر اللي بعده', confirm: false }; return render(); }
         if (act === 'date-photo') { var f2 = document.getElementById('dateFile'); if (f2) f2.click(); return; }
         if (act === 'export-toggle') { view.exportOpen = !view.exportOpen; return render(); }
         if (act === 'import-toggle') { view.importOpen = !view.importOpen; return render(); }
