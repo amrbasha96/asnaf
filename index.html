@@ -1104,10 +1104,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         return store.items.map(function (item) {
             var days = item.expiry ? daysLeft(item.expiry, today) : Infinity;
             return { item: item, days: days, level: levelOf(days) };
-        }).sort(function (a, b) {
-            if (a.days === b.days) return String(a.item.name || '').localeCompare(String(b.item.name || ''), 'ar');
-            return a.days - b.days;
-        });
+        }).sort(function (a, b) { return arCompare(a.item.name, b.item.name); });
     }
 
     function totals() {
@@ -1144,7 +1141,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         var expired = t.rows.filter(function (x) { return x.level === 'expired'; }).length;
         var near = t.rows.filter(function (x) { return x.level === 'near'; }).length;
         var monthRows = t.rows.filter(function (x) { return isFinite(x.days) && x.days <= MONTH_DAYS; });
-        var reviewRows = t.rows.filter(function (x) { return x.item.review === true; });
+        var reviewRows = t.rows.filter(function (x) { return x.item.review === true; }).sort(function (a, b) { return arCompare(a.item.name, b.item.name); });
         var q = view.query.trim().toLowerCase();
         var shown = t.rows.filter(function (x) {
             if (view.filter === 'expired' && x.level !== 'expired') return false;
@@ -1545,6 +1542,15 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         if (st === 'mismatch' || st === 'unconfirmed') return 'تاريخ مش متأكد';
         return 'بدون تاريخ';
     }
+    var AR_COLL = new Intl.Collator('ar', { sensitivity: 'base', ignorePunctuation: true, numeric: true });
+    function arKey(n) {
+        var s = String(n || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A').trim();
+        return s.replace(/^\u0627\u0644/, '');
+    }
+    function arCompare(a, b) {
+        var r = AR_COLL.compare(arKey(a), arKey(b));
+        return r !== 0 ? r : AR_COLL.compare(String(a || ''), String(b || ''));
+    }
     function expiryCell(it) {
         if (it.expiry) return fmtDate(it.expiry);
         if (it.expiry_state === 'unreadable') return 'تاريخ مش مقروء ⚠';
@@ -1816,4 +1822,4 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
 
 </script>
 </body>
-</html>
+                </html>
