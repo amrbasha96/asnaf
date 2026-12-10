@@ -6,9 +6,9 @@
 <title>أصناف الصيدلية</title>
 <meta name="description" content="مخزون الصيدلية: الصلاحيات والأسعار والأرباح، على الموبايل ويشتغل بدون نت.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="4-icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="6-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="5-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="أصناف الصيدلية">
@@ -1200,7 +1200,8 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             reviewRows.forEach(function (x) {
                 html += '<li class="item near"><div class="top"><span class="dot"></span>' +
                     '<button class="main" data-act="edit" data-id="' + x.item.id + '"><span class="name">' + esc(x.item.name || 'سطر من غير اسم') + '<span class="flag">راجع</span></span>' +
-                    '<span class="line">الكمية ' + (x.item.qty || 0) + (x.item.expiry ? ' · ينتهي ' + fmtDate(x.item.expiry) : '') + '</span></button></div></li>';
+                    '<span class="line">الكمية ' + (x.item.qty || 0) + (x.item.expiry ? ' · ينتهي ' + fmtDate(x.item.expiry) : '') + '</span></button>' +
+                    '<span class="sell"><button data-act="edit" data-id="' + x.item.id + '">تعديل</button></span></div></li>';
             });
             html += '</ul></div>';
         }
@@ -1225,10 +1226,11 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
                 (it.cost != null ? ' · شراء ' + fmtNum(it.cost) : '') +
                 (it.price != null ? ' · بيع ' + fmtNum(it.price) : '') +
                 (unit != null ? ' · <span class="' + (unit < 0 ? 'loss' : '') + '" style="' + (unit < 0 ? '' : 'color:var(--green)') + '">ربح ' + fmtNum(unit) + '</span>' : ' · سعر ناقص') + '</span>' +
-                '<span class="line">' + (it.expiry ? fmtDate(it.expiry) : 'بدون تاريخ') + ' · ' + describe(x.days) + '</span>' +
+                '<span class="line">' + expiryCell(it) + ' · ' + describe(x.days) + '</span>' +
                 '</button>' +
                 '<span class="sell"><button class="primary" data-act="sell" data-id="' + it.id + '" ' + ((it.qty || 0) < 1 ? 'disabled' : '') + '>بيع</button>' +
-                '<button data-act="sell-more" data-id="' + it.id + '">أكتر</button></span></div>';
+                '<button data-act="sell-more" data-id="' + it.id + '">أكتر</button>' +
+                '<button data-act="edit" data-id="' + it.id + '">تعديل</button></span></div>';
             if (view.sellId === it.id) {
                 html += '<div style="padding:0 14px 12px"><div class="searchbar" style="margin:0">' +
                     '<input type="number" inputmode="numeric" min="1" id="sellQty" placeholder="الكمية المباعة" value="' + esc(view.sellQty) + '">' +
@@ -1427,7 +1429,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         if (cost !== null && (!isFinite(cost) || cost < 0)) { view.err = 'سعر الشراء لازم يكون رقم'; view.form.draft = d; return render(); }
         var price = d.price.trim() === '' ? null : Number(d.price);
         if (price !== null && (!isFinite(price) || price < 0)) { view.err = 'سعر البيع لازم يكون رقم'; view.form.draft = d; return render(); }
-        var props = { name: d.name.trim(), batch: d.batch.trim(), barcode: d.barcode.trim(), expiry: d.expiry, qty: qty, cost: cost, price: price, review: false };
+        var props = { name: d.name.trim(), batch: d.batch.trim(), barcode: d.barcode.trim(), expiry: d.expiry, expiry_state: d.expiry ? 'ok' : 'blank', qty: qty, cost: cost, price: price, review: false };
         if (view.form.id) {
             store.items = store.items.map(function (i) { return i.id === view.form.id ? Object.assign({}, i, props) : i; });
         } else {
@@ -1536,6 +1538,24 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         });
     }
     function blankDraft() { return { name: '', batch: '', barcode: '', expiry: '', qty: '1', cost: '', price: '' }; }
+    function expiryText(r) {
+        var st = r.expiry_state || (r.expiry ? 'ok' : 'blank');
+        if (st === 'ok' || st === 'single') return 'ينتهي ' + fmtDate(r.expiry);
+        if (st === 'unreadable') return 'تاريخ مش مقروء';
+        if (st === 'mismatch' || st === 'unconfirmed') return 'تاريخ مش متأكد';
+        return 'بدون تاريخ';
+    }
+    function expiryCell(it) {
+        if (it.expiry) return fmtDate(it.expiry);
+        if (it.expiry_state === 'unreadable') return 'تاريخ مش مقروء ⚠';
+        if (it.expiry_state === 'mismatch' || it.expiry_state === 'unconfirmed' || it.expiry_state === 'single') return 'تاريخ مش متأكد ⚠';
+        return 'بدون تاريخ';
+    }
+    function needsEye(r) {
+        var st = r.expiry_state || '';
+        if (r.check || r.expiry_unconfirmed) return true;
+        return st === 'single' || st === 'unreadable' || st === 'mismatch' || st === 'unconfirmed';
+    }
     function invHtml() {
         var n = view.inv.saved.length;
         var html = brand();
@@ -1556,11 +1576,11 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             view.inv.rows.forEach(function (r, i) {
                 var bits = [];
                 bits.push('الكمية ' + (r.qty == null ? '؟' : r.qty));
-                bits.push(r.expiry ? 'ينتهي ' + fmtDate(r.expiry) : 'بدون تاريخ');
+                bits.push(expiryText(r));
                 if (r.sale_price != null) bits.push('بيع ' + r.sale_price);
                 bits.push(r.cost == null ? 'شراء ؟' : 'شراء ' + r.cost);
                 html += '<li class="item"><div class="top"><div class="main">' +
-                    '<span class="name">' + esc(r.name || '') + (r.check || r.expiry_unconfirmed ? ' ⚠' : '') + '</span>' +
+                    '<span class="name">' + esc(r.name || '') + (needsEye(r) ? ' ⚠' : '') + '</span>' +
                     '<span class="line">' + esc(r.batch || 'بدون تشغيلة') + ' · ' + bits.join(' · ') + '</span>' +
                     '</div><button class="btn small" data-act="inv-ok" data-i="' + i + '" title="اعتمده وضيفه للمخزون">✓</button>' +
                     '<button class="btn ghost small" data-act="inv-drop" data-i="' + i + '">شيل</button></div></li>';
@@ -1647,10 +1667,11 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             batch: String(r.batch || '').trim(),
             barcode: '',
             expiry: r.expiry || '',
+            expiry_state: r.expiry_state || (r.expiry ? 'ok' : 'blank'),
             qty: qty,
             cost: cost,
             price: price,
-            review: confirmed ? false : (!!r.check || !!r.expiry_unconfirmed)
+            review: confirmed ? false : needsEye(r)
         });
         return true;
     }
@@ -1795,4 +1816,4 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
 
 </script>
 </body>
-                  </html>
+</html>
