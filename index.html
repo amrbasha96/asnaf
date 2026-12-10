@@ -96,7 +96,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--green2);margin-bottom:
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;font-size:13px}
 footer{font-size:12px;color:var(--ink2);text-align:center;margin-top:18px;line-height:1.7}
 .pill{font-size:12px;background:#eef5f2;color:#1f5b4d;border-radius:999px;padding:2px 10px}
-.inv-photo{width:100%;max-height:46vh;object-fit:contain;background:#111;border-radius:14px;display:block;margin:0 auto}
+.inv-photo{width:100%;max-height:38vh;object-fit:contain;background:#111;border-radius:14px;display:block;margin:0 auto}
 .inv-zoom{position:fixed;inset:0;z-index:999;background:#000;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px}
 .inv-zoom img{width:100%;max-width:none;display:block}
 .inv-zoom .x{position:fixed;top:10px;left:10px;z-index:1000;background:#fff;color:#111;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700}
@@ -1440,6 +1440,10 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         view.form = null; view.err = ''; view.msg = 'تم الحفظ.';
         if (inInv) view.form = { id: null, draft: blankDraft(), hint: 'السطر اللي بعده', confirm: false };
         render();
+        if (inInv) {
+            var nf = document.getElementById('f-name');
+            if (nf) { try { nf.scrollIntoView({ block: 'center' }); } catch (e) { } try { nf.focus({ preventScroll: true }); } catch (e2) { } }
+        }
     }
     function deleteItem(id) {
         store.items = store.items.filter(function (i) { return i.id !== id; });
