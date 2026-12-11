@@ -1456,7 +1456,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
        hosted version, which starts with a header row and carries barcode and batch
        before the date. */
     function parseList(text) {
-        var added = 0, merged = 0, bad = 0;
+        var added = 0, merged = 0, bad = 0, blanks = [];
         var lines = String(text).split(/\r?\n/).filter(function (l) { return l.trim() !== ''; });
         var sheet = false;
         if (lines.length && lines[0].indexOf('الاسم') >= 0 && (lines[0].indexOf('الباركود') >= 0 || lines[0].indexOf('التشغيلة') >= 0)) {
@@ -1483,11 +1483,12 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             var price = priceTxt === '' ? null : numOf(priceTxt);
             if (cost !== null && (!isFinite(cost) || cost < 0)) { bad++; return; }
             if (price !== null && (!isFinite(price) || price < 0)) { bad++; return; }
+            if (!batch || !expiry || qtyTxt === '' || cost === null || price === null || !code) blanks.push(name);
             var res = addOrMerge({ name: name, batch: batch, barcode: latin(code), expiry: expiry, qty: qty, cost: cost, price: price, review: false });
             if (res.merged) merged++; else added++;
         });
         writeStore(store);
-        return { added: added, merged: merged, bad: bad };
+        return { added: added, merged: merged, bad: bad, blanks: blanks };
     }
 
     /* ---------- merging duplicates ---------- */
@@ -1995,9 +1996,14 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         }
         if (act === 'import-run') {
             var ta = document.getElementById('importText');
-            var r = parseList(ta ? ta.value : '');
+            var text = ta ? ta.value : '';
+            if (!text.trim()) { view.msg = 'مفيش حاجة أستوردها.'; return render(); }
+            /* never write over his stock without a copy of it in his downloads first */
+            if (!backupStore()) { view.msg = 'مش عارف أنزل نسخة احتياطية، فالاستيراد ماحصلش. جرّب من متصفح تاني.'; return render(); }
+            var r = parseList(text);
             view.importText = '';
-            view.msg = 'اتضاف ' + r.added + ' صنف' + (r.merged ? ' · ' + r.merged + ' على أصناف موجودة' : '') + (r.bad ? ' · ' + r.bad + ' سطر فيه مشكلة' : '');
+            view.importBlanks = r.blanks || [];
+            view.msg = 'اتضاف ' + r.added + ' · اتدمج ' + r.merged + ' · ناقصه خانة ' + (r.blanks ? r.blanks.length : 0) + (r.bad ? ' · سطر فيه مشكلة ' + r.bad : '') + ' · المخزون بقى ' + store.items.length + ' صنف. النسخة القديمة نزلت في التنزيلات.';
             return render();
         }
     });
