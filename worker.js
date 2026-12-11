@@ -79,11 +79,16 @@ export default {
 
     const pRows =
       "This is a photo of an Egyptian pharmacy supplier invoice (STAR). It may be rotated; read it in whichever orientation is upright. " +
-      "The table's columns, from the line-number column onward, are: line number; a two-digit per-line discount percentage; " +
-      "the Arabic item name; quantity; the unit sale price; and a constant figure that repeats on every line. " +
-      "There is a separate batch column and an expiry column printed dd/mm/yyyy. " + vocab +
-      'Return ONLY JSON {"rows":[{"line":n,"name":str,"batch":str,"expiry_text":str,"qty":n,"sale_price":n}]} ' +
+      "Reading the table from its right-hand edge, the columns are: line number; the item-code column, " +
+      "which on this supplier carries a two-digit number that is that line's margin percentage; the batch column " +
+      "with the expiry printed under it as dd/mm/yyyy; the Arabic item name; the quantity; " +
+      "the unit sale price; a discount column that repeats the same number on every line; " +
+      "and the printed line total, a money figure for that line. " + vocab +
+      'Return ONLY JSON {"rows":[{"line":n,"name":str,"batch":str,"expiry_text":str,"qty":n,"sale_price":n,"line_total":n,"margin_pct":n}]} ' +
       "with one object per printed line, in printed order, all of them. " +
+      "line_total must be the money figure actually printed for that line, copied as printed; never calculate it and never copy another line's total. " +
+      "margin_pct is the two-digit number printed in the item-code column on that same line; use null when you cannot read it. " +
+      "Never take margin_pct from the discount column that repeats on every line. " +
       "expiry_text must be the characters actually printed in that line's expiry cell, copied exactly as printed, digits only as they appear. " +
       "If the expiry cell for that line is blank, expiry_text must be an empty string. " +
       "If the cell has marks but you cannot read the digits, write what you can see with ? for the unclear digits. " +
@@ -98,25 +103,22 @@ export default {
       "Never copy a date from another line and never complete a date you cannot see. " +
       'Return ONLY JSON {"expiries":[str, ...]} with exactly one string per printed line.';
 
-    const pDisc =
-      "This is a photo of an Egyptian pharmacy invoice; it may be rotated, read it in whichever orientation is upright. " +
-      "Columns from the line-number column onward: line number; a two-digit per-line discount percentage; the Arabic item name; " +
-      "quantity; the unit sale price; and a constant figure that repeats on every line. " +
-      "I need ONLY the per-line discount percentage column (between the line number and the item name), one integer per line. " +
-      "Never return the constant column and never the sale price. If a cell is not clearly legible, return null for that line instead of guessing. " +
-      'Return ONLY JSON {"discounts":[int or null, ...]} in line order.';
-
     try {
-      const [a, b, c] = await Promise.all([
+      const [a, c] = await Promise.all([
         gem(env, pRows, image, mime),
-        gem(env, pDisc, image, mime).catch(() => ({ discounts: [] })),
         gem(env, pExp, image, mime).catch(() => null)
       ]);
       const cross = c && Array.isArray(c.expiries) ? c.expiries : null;
       const rows = (a.rows || []).map((r, i) => {
-        const d = Array.isArray(b.discounts) && typeof b.discounts[i] === "number" ? b.discounts[i] : null;
         const sale = typeof r.sale_price === "number" ? r.sale_price : null;
-        const cost = d !== null && sale !== null ? Math.round(sale * (1 - d / 100) * 100) / 100 : null;
+        const qty = typeof r.qty === "number" ? r.qty : null;
+        const total = typeof r.line_total === "number" ? r.line_total : null;
+        const margin = typeof r.margin_pct === "number" ? r.margin_pct : null;
+        /* what the pharmacy paid per unit: the printed line total over the printed quantity.
+           The margin percentage is only a fallback for a line whose total is unreadable. */
+        let cost = null;
+        if (total !== null && qty !== null && qty > 0) cost = Math.round((total / qty) * 100) / 100;
+        else if (margin !== null && sale !== null) cost = Math.round(sale * (1 - margin / 100) * 100) / 100;
         let ex;
         if (cross) {
           ex = combineExpiry(r.expiry_text, cross[i]);
@@ -132,9 +134,10 @@ export default {
           expiry: ex.expiry,
           expiry_state: ex.state,
           expiry_text: toLatin(r.expiry_text || "").trim().slice(0, 24),
-          qty: typeof r.qty === "number" ? r.qty : null,
+          qty: qty,
           sale_price: sale,
-          discount_pct: d,
+          line_total: total,
+          margin_pct: margin,
           cost: cost
         };
       });
