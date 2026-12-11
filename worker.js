@@ -21,7 +21,15 @@ async function gem(env, prompt, b64, mime) {
       })
     });
     const t = await r.text();
-    if (!r.ok) throw new Error("gemini " + r.status + " " + t.slice(0, 200));
+    if (!r.ok) {
+      /* the free tier answers 429 and 503 under load; one short retry is cheaper than
+         telling him the invoice could not be read */
+      if ((r.status === 429 || r.status >= 500) && attempt < 2) {
+        await new Promise((res) => setTimeout(res, 800 + attempt * 1200));
+        continue;
+      }
+      throw new Error("gemini " + r.status + " " + t.slice(0, 200));
+    }
     const j = JSON.parse(t);
     const txt = j.candidates && j.candidates[0] && j.candidates[0].content.parts[0].text;
     if (!txt) throw new Error("empty answer");
@@ -76,6 +84,51 @@ export default {
 
     let body;
     try { body = await req.json(); } catch { return out({ error: "bad-json" }, 400); }
+
+    /* second pass over magnified crops: the app cuts each line's name cell out of the
+       photo and upscales it, because at the photo's own size the name column is only a
+       few pixels tall and the model guesses. */
+    if (body.mode === "names") {
+      const strips = Array.isArray(body.strips) ? body.strips.filter((x) => typeof x === "string").slice(0, 6) : [];
+      if (!strips.length) return out({ error: "no-strips" }, 400);
+      const pStrip =
+        "This image is a vertical stack of separate printed item names cut from one Egyptian pharmacy supplier invoice, " +
+        "one product name per row, stacked from top to bottom, with a blank gap between them. " +
+        "Return ONLY JSON {\"names\":[str, ...]} with exactly one entry per row, in the same order top to bottom, all of them. " +
+        "Copy each name exactly as printed, character for character: do not correct its spelling, do not translate it, " +
+        "do not complete a letter you cannot see, keep the word boundaries exactly as printed, and keep every number inside the name. " +
+        "The text may be stretched with kashida; read the letters and ignore the stretching. Use ? for a letter you cannot read.";
+      try {
+        const got = await Promise.all(strips.map((s) => gem(env, pStrip, s, "image/png").catch(() => null)));
+        return out({ strips: got.map((g) => (g && Array.isArray(g.names) ? g.names : null)) });
+      } catch (e) {
+        return out({ error: "names-failed", detail: String(e.message || e).slice(0, 200) }, 502);
+      }
+    }
+
+    /* a second, narrower read: the same photo asked only for the item names. The full
+       read has eight fields per line and the names suffer; asked on their own they come
+       back much closer to the printed page. */
+    if (body.mode === "names-only") {
+      const img = body.image || "";
+      if (!img) return out({ error: "image-missing" }, 400);
+      const pn =
+        "This is a photo of an Egyptian pharmacy supplier invoice. It may be rotated; read it in whichever orientation is upright. " +
+        "I need ONLY the Arabic item name column: one entry for every printed line, in printed order, all of them. " +
+        "Copy each name exactly as printed, character for character: do not correct its spelling, do not translate it, " +
+        "do not complete a letter you cannot see, keep the word boundaries exactly as printed, and keep every number inside the name. " +
+        "The text may be stretched with kashida; read the letters and ignore the stretching. " +
+        "Use ? for a letter you cannot read. " +
+        'Return ONLY JSON {"names":[{"line":n,"name":str}]} with one object per printed line, where line is the printed line number.';
+      try {
+        const r = await gem(env, pn, img, body.mime === "image/png" ? "image/png" : "image/jpeg");
+        const list = Array.isArray(r.names) ? r.names : [];
+        return out({ names: list.map((x, i) => ({ line: typeof x.line === "number" ? x.line : i + 1, name: String(x.name == null ? "" : x.name) })) });
+      } catch (e) {
+        return out({ error: "names-failed", detail: String(e.message || e).slice(0, 200) }, 502);
+      }
+    }
+
     const image = body.image || "";
     const mime = body.mime === "image/png" ? "image/png" : "image/jpeg";
     const names = Array.isArray(body.names) ? body.names.filter((x) => typeof x === "string").slice(0, 500) : [];
@@ -115,8 +168,15 @@ export default {
       "One column repeats the same money figure on every line (a supplier discount); that repeating figure " +
       "is never the unit sale price and never the line total. The unit sale price and the line total both " +
       "change from line to line. " + vocab +
-      'Return ONLY JSON {"rows":[{"line":n,"name":str,"batch":str,"expiry_text":str,"qty":n,"sale_price":n,"line_total":n,"margin_pct":n}]} ' +
+      'Return ONLY JSON {"rotate":n,"table_box":[ymin,xmin,ymax,xmax],"name_band":[start,end],"rows":[{"line":n,"name":str,"batch":str,"expiry_text":str,"qty":n,"sale_price":n,"line_total":n,"margin_pct":n,"ny":n}]} ' +
       "with one object per printed line, in printed order, all of them. " +
+      "rotate is the clockwise rotation in degrees, 0, 90, 180 or 270, that makes this table upright. " +
+      "table_box is four integers 0 to 1000 in the image's own coordinates, 0,0 at its top-left as it is, " +
+      "around the whole printed table including its header and its last line. " +
+      "name_band is two integers 0 to 1000 measured across the upright table's width, left to right, " +
+      "marking where the item-name column starts and where it ends. " +
+      "ny is, for each row, the vertical centre of that line's item name as an integer 0 to 1000 " +
+      "measured down the upright table from its top edge to its bottom edge. " +
       "line_total must be the money figure actually printed for that line, copied as printed; never calculate it and never copy another line's total. " +
       "sale_price must be the unit sale price printed on that same line, never the figure that repeats on every line. " +
       "name must be the Arabic item name printed in that line's name cell, copied character for character: keep the word order, " +
@@ -237,12 +297,15 @@ export default {
           else nameState = "mismatch";
         }
         return {
+          line: typeof r.line === "number" ? r.line : i + 1,
           name: name,
           batch: (r.batch || "").trim(),
           expiry: ex.expiry,
           expiry_state: ex.state,
           expiry_text: toLatin(r.expiry_text || "").trim().slice(0, 24),
           name_state: nameState,
+          ny: typeof r.ny === "number" ? r.ny : null,
+          table: a.table_box && a.table_box.length === 4 ? { rotate: Number(a.rotate) || 0, box: a.table_box.map((v) => Number(v)), band: Array.isArray(a.name_band) && a.name_band.length === 2 ? a.name_band.map((v) => Number(v)) : null } : null,
           qty: qty,
           sale_price: sale,
           line_total: total,
