@@ -77,6 +77,23 @@ export default {
         names.map((n) => "- " + n).join("\n") + "\n"
       : "";
 
+    /* same product spelled two ways: drop the marks, unify the letter shapes, keep the
+       spaces, so a split word still counts as a different reading */
+    const normName = (s) => String(s == null ? "" : s)
+      .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, "")
+      .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627")
+      .replace(/\u0649/g, "\u064A")
+      .replace(/\u0629/g, "\u0647")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+
+    const vocabNorm = new Map();
+    names.forEach((n) => {
+      const k = normName(n);
+      if (k && !vocabNorm.has(k)) vocabNorm.set(k, n);
+    });
+
     const pRows =
       "This is a photo of an Egyptian pharmacy supplier invoice (STAR). It may be rotated; read it in whichever orientation is upright. " +
       "Reading each printed line from the line-number column onward, the columns are: the line number; " +
@@ -92,6 +109,8 @@ export default {
       "sale_price must be the unit sale price printed on that same line, never the figure that repeats on every line. " +
       "name must be the Arabic item name printed in that line's name cell, copied character for character: keep the word order, " +
       "keep every number inside the name, and never substitute a similar product or a name from another line. " +
+      "The name may be printed with stretched (kashida) letters: read the letters themselves and keep the word boundaries exactly as printed, " +
+      "never split one printed word into two and never join two printed words into one. " +
       "margin_pct is the two-digit number printed in the item-code column on that same line; use null when you cannot read it. " +
       "Never take margin_pct from the discount column that repeats on every line. " +
       "expiry_text must be the characters actually printed in that line's expiry cell, copied exactly as printed, digits only as they appear. " +
@@ -109,10 +128,22 @@ export default {
       'Return ONLY JSON {"expiries":[{"line":n,"expiry_text":str}]} with one object per printed line, in printed order, all of them, ' +
       "where line is the printed line number of that row.";
 
+    const pName =
+      "This is a photo of an Egyptian pharmacy invoice; it may be rotated, read it in whichever orientation is upright. " +
+      "I need ONLY the Arabic item name column, one entry per printed line. " +
+      "Copy each name exactly as printed, character for character: do not correct its spelling, do not translate it, " +
+      "do not complete a letter you cannot see, and keep the word boundaries exactly as printed. " +
+      "The text may be stretched with kashida; read the letters and ignore the stretching. " +
+      "Never split one printed word into two, never join two printed words into one, and never write a name from another line. " +
+      "Use ? for a letter you cannot read. " +
+      'Return ONLY JSON {"names":[{"line":n,"name":str}]} with one object per printed line, in printed order, all of them, ' +
+      "where line is the printed line number of that row.";
+
     try {
-      const [a, c] = await Promise.all([
+      const [a, c, nm] = await Promise.all([
         gem(env, pRows, image, mime),
-        gem(env, pExp, image, mime).catch(() => null)
+        gem(env, pExp, image, mime).catch(() => null),
+        gem(env, pName, image, mime).catch(() => null)
       ]);
       const rowsA = a.rows || [];
       /* the second read is matched to the rows by the printed line number, so a dropped
@@ -124,6 +155,14 @@ export default {
           const ln = typeof e === "object" ? Number(e.line) : i + 1;
           const txt = typeof e === "object" ? e.expiry_text : e;
           if (Number.isFinite(ln) && !byLine.has(ln)) byLine.set(ln, txt == null ? "" : String(txt));
+        });
+      }
+      const namesByLine = new Map();
+      if (nm && Array.isArray(nm.names)) {
+        nm.names.forEach((e, i) => {
+          if (!e || typeof e !== "object") return;
+          const ln = Number(e.line);
+          if (Number.isFinite(ln) && !namesByLine.has(ln)) namesByLine.set(ln, String(e.name == null ? "" : e.name));
         });
       }
       const rows = rowsA.map((r, i) => {
@@ -157,19 +196,35 @@ export default {
              : only.state === "unreadable" ? { expiry: null, state: "unreadable" }
              : { expiry: null, state: "blank" };
         }
+        /* the name is read twice. When the two reads agree, or one of them is exactly a product
+           already in stock, the row is trusted; otherwise it is flagged instead of quietly
+           storing a name the reader was not sure of. */
+        const nameA = (r.name || "").trim();
+        const nameB = namesByLine.has(i + 1) ? namesByLine.get(i + 1).trim() : "";
+        let name = nameA;
+        let nameState = "single";
+        if (nameB) {
+          const kA = normName(nameA);
+          const kB = normName(nameB);
+          if (kA && kA === kB) nameState = "ok";
+          else if (vocabNorm.has(kA)) { name = vocabNorm.get(kA); nameState = "ok"; }
+          else if (vocabNorm.has(kB)) { name = vocabNorm.get(kB); nameState = "ok"; }
+          else nameState = "mismatch";
+        }
         return {
-          name: (r.name || "").trim(),
+          name: name,
           batch: (r.batch || "").trim(),
           expiry: ex.expiry,
           expiry_state: ex.state,
           expiry_text: toLatin(r.expiry_text || "").trim().slice(0, 24),
+          name_state: nameState,
           qty: qty,
           sale_price: sale,
           line_total: total,
           margin_pct: margin,
           cost: cost,
           cost_state: costState,
-          check: costState === "disagree" || cost === null
+          check: costState === "disagree" || cost === null || nameState === "mismatch"
         };
       });
       return out({ rows: rows, count: rows.length, cross_checked: byLine.size > 0 });
