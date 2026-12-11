@@ -1491,12 +1491,17 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             cost: item.cost == null ? '' : String(item.cost), price: item.price == null ? '' : String(item.price)
         };
     }
+    function scrollToForm() {
+        var f = document.querySelector('.form');
+        if (f) { try { f.scrollIntoView({ block: 'start' }); } catch (e) { } }
+    }
     function openForm(item, hint) {
         view.err = ''; view.dateMsg = ''; view.msg = '';
         view.form = item
             ? { id: item.id, draft: draftFrom(item), hint: hint || '', confirm: false }
             : { id: null, draft: { name: '', batch: '', barcode: '', expiry: '', qty: '1', cost: '', price: '' }, hint: hint || '', confirm: false };
         render();
+        scrollToForm();
     }
     function readForm() {
         function v(id) { var el = document.getElementById(id); return el ? el.value : ''; }
@@ -1513,10 +1518,12 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         var price = d.price.trim() === '' ? null : Number(d.price);
         if (price !== null && (!isFinite(price) || price < 0)) { view.err = 'سعر البيع لازم يكون رقم'; view.form.draft = d; return render(); }
         var props = { name: d.name.trim(), batch: d.batch.trim(), barcode: d.barcode.trim(), expiry: d.expiry, expiry_state: d.expiry ? 'ok' : 'blank', qty: qty, cost: cost, price: price, review: false };
-        if (view.form.id) {
-            store.items = store.items.map(function (i) { return i.id === view.form.id ? Object.assign({}, i, props) : i; });
+        var savedId = view.form.id;
+        if (savedId) {
+            store.items = store.items.map(function (i) { return i.id === savedId ? Object.assign({}, i, props) : i; });
         } else {
-            store.items.push(Object.assign({ id: uid('it-') }, props));
+            savedId = uid('it-');
+            store.items.push(Object.assign({ id: savedId }, props));
         }
         var editing = !!view.form.id;
         writeStore(store);
@@ -1528,6 +1535,9 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         if (inInv) {
             var nf = document.getElementById('f-name');
             if (nf) { try { nf.scrollIntoView({ block: 'center' }); } catch (e) { } try { nf.focus({ preventScroll: true }); } catch (e2) { } }
+        } else {
+            var row = document.querySelector('.list [data-act="edit"][data-id="' + savedId + '"]');
+            if (row) { try { row.scrollIntoView({ block: 'center' }); } catch (e3) { } }
         }
     }
     function deleteItem(id) {
