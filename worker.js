@@ -90,6 +90,8 @@ export default {
       "with one object per printed line, in printed order, all of them. " +
       "line_total must be the money figure actually printed for that line, copied as printed; never calculate it and never copy another line's total. " +
       "sale_price must be the unit sale price printed on that same line, never the figure that repeats on every line. " +
+      "name must be the Arabic item name printed in that line's name cell, copied character for character: keep the word order, " +
+      "keep every number inside the name, and never substitute a similar product or a name from another line. " +
       "margin_pct is the two-digit number printed in the item-code column on that same line; use null when you cannot read it. " +
       "Never take margin_pct from the discount column that repeats on every line. " +
       "expiry_text must be the characters actually printed in that line's expiry cell, copied exactly as printed, digits only as they appear. " +
