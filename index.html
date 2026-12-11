@@ -1239,7 +1239,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
                 (it.cost != null ? ' · شراء ' + fmtNum(it.cost) : '') +
                 (it.price != null ? ' · بيع ' + fmtNum(it.price) : '') +
                 (unit != null ? ' · <span class="' + (unit < 0 ? 'loss' : '') + '" style="' + (unit < 0 ? '' : 'color:var(--green)') + '">ربح ' + fmtNum(unit) + '</span>' : ' · سعر ناقص') + '</span>' +
-                '<span class="line">' + expiryCell(it) + ' · ' + describe(x.days) + '</span>' +
+                '<span class="line">' + expiryCell(it) + (isFinite(x.days) ? ' · ' + describe(x.days) : '') + '</span>' +
                 '</button>' +
                 '<span class="sell"><button class="primary" data-act="sell" data-id="' + it.id + '" ' + ((it.qty || 0) < 1 ? 'disabled' : '') + '>بيع</button>' +
                 '<button data-act="sell-more" data-id="' + it.id + '">أكتر</button>' +
@@ -1760,7 +1760,8 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
     function pushReadRow(r, confirmed) {
         if (!r || !r.name) return false;
         var qty = Number(r.qty);
-        if (!isFinite(qty) || qty <= 0) qty = 1;
+        var qtyUnknown = !(isFinite(qty) && qty > 0);
+        if (qtyUnknown) qty = 1;
         var cost = r.cost == null ? null : Number(r.cost);
         var price = r.sale_price == null ? null : Number(r.sale_price);
         store.items.push({
@@ -1773,7 +1774,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             qty: qty,
             cost: cost,
             price: price,
-            review: confirmed ? false : needsEye(r)
+            review: confirmed ? false : (needsEye(r) || qtyUnknown)
         });
         return true;
     }
