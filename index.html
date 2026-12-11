@@ -1052,6 +1052,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         if (raw) { try { data = JSON.parse(raw); } catch (e) { data = { v: 1, items: [], sales: [] }; } }
         if (!data.items) data.items = [];
         if (!data.sales) data.sales = [];
+        if (!data.invoices) data.invoices = [];
         memory = data;
         return data;
     }
@@ -1217,6 +1218,15 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
                     '<span class="sell"><button data-act="edit" data-id="' + x.item.id + '">تعديل</button></span></div></li>';
             });
             html += '</ul></div>';
+        }
+
+        /* duplicate rows */
+        var dupExtra = countDuplicates();
+        if (dupExtra) {
+            html += '<div class="card"><div class="alert-head"><h2>سطور مكررة</h2><span class="meta">' + dupExtra + ' سطر زيادة</span></div>' +
+                '<p class="note">نفس الصنف بنفس التشغيلة ونفس التاريخ متسجلين في أكتر من سطر. الدمج بيجمعهم في سطر واحد بالكمية الكلية، وبياخد آخر سعر مكتوب.</p>' +
+                '<p class="note">قبل الدمج بينزل ملف نسخة احتياطية كامل على الموبايل.</p>' +
+                '<div class="actions"><button class="btn" data-act="merge-dupes">ادمجهم في سطر واحد</button></div></div>';
         }
 
         /* form */
@@ -1445,8 +1455,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
        hosted version, which starts with a header row and carries barcode and batch
        before the date. */
     function parseList(text) {
-        var seen = {}, added = 0, skipped = 0, bad = 0;
-        store.items.forEach(function (i) { seen[(i.name || '').trim() + '|' + (i.batch || '').trim() + '|' + (i.expiry || '')] = 1; });
+        var added = 0, merged = 0, bad = 0;
         var lines = String(text).split(/\r?\n/).filter(function (l) { return l.trim() !== ''; });
         var sheet = false;
         if (lines.length && lines[0].indexOf('الاسم') >= 0 && (lines[0].indexOf('الباركود') >= 0 || lines[0].indexOf('التشغيلة') >= 0)) {
@@ -1473,14 +1482,98 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             var price = priceTxt === '' ? null : numOf(priceTxt);
             if (cost !== null && (!isFinite(cost) || cost < 0)) { bad++; return; }
             if (price !== null && (!isFinite(price) || price < 0)) { bad++; return; }
-            var key = name + '|' + batch + '|' + expiry;
-            if (seen[key]) { skipped++; return; }
-            seen[key] = 1;
-            store.items.push({ id: uid('it-'), name: name, batch: batch, barcode: latin(code), expiry: expiry, qty: qty, cost: cost, price: price, review: false });
-            added++;
+            var res = addOrMerge({ name: name, batch: batch, barcode: latin(code), expiry: expiry, qty: qty, cost: cost, price: price, review: false });
+            if (res.merged) merged++; else added++;
         });
         writeStore(store);
-        return { added: added, skipped: skipped, bad: bad };
+        return { added: added, merged: merged, bad: bad };
+    }
+
+    /* ---------- merging duplicates ---------- */
+    function mergeKey(name, batch, expiry) {
+        var n = String(name || '').replace(/[\u064B-\u0652\u0640]/g, '')
+            .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627').replace(/\u0649/g, '\u064A')
+            .replace(/\s+/g, ' ').trim().toLowerCase();
+        var b = String(batch || '').replace(/\s+/g, '').toLowerCase();
+        return n + '|' + b + '|' + String(expiry || '');
+    }
+    function findSameRow(name, batch, expiry) {
+        var k = mergeKey(name, batch, expiry);
+        for (var i = 0; i < store.items.length; i++) {
+            if (mergeKey(store.items[i].name, store.items[i].batch, store.items[i].expiry) === k) return store.items[i];
+        }
+        return null;
+    }
+    function addOrMerge(row) {
+        var same = findSameRow(row.name, row.batch, row.expiry);
+        if (!same) {
+            var item = Object.assign({ id: uid('it-'), barcode: '' }, row);
+            store.items.push(item);
+            return { item: item, merged: false };
+        }
+        same.qty = (Number(same.qty) || 0) + (Number(row.qty) || 0);
+        if (row.price != null) same.price = row.price;
+        if (row.cost != null) same.cost = row.cost;
+        if (row.review) same.review = true;
+        if (row.barcode && !same.barcode) same.barcode = row.barcode;
+        if (!same.expiry && row.expiry) { same.expiry = row.expiry; same.expiry_state = row.expiry_state || 'ok'; }
+        return { item: same, merged: true };
+    }
+    function countDuplicates() {
+        var seen = {}, extra = 0;
+        store.items.forEach(function (it) {
+            var k = mergeKey(it.name, it.batch, it.expiry);
+            if (seen[k]) extra++; else seen[k] = 1;
+        });
+        return extra;
+    }
+    function photoHash(blob) {
+        return blob.arrayBuffer().then(function (buf) {
+            if (window.crypto && crypto.subtle && crypto.subtle.digest) {
+                return crypto.subtle.digest('SHA-256', buf).then(function (d) {
+                    var b = new Uint8Array(d), s = '';
+                    for (var i = 0; i < b.length; i++) s += ('0' + b[i].toString(16)).slice(-2);
+                    return s;
+                });
+            }
+            var v = new Uint8Array(buf), h = 2166136261;
+            for (var j = 0; j < v.length; j++) { h ^= v[j]; h = (h * 16777619) >>> 0; }
+            return 'f' + h.toString(16) + '-' + v.length;
+        }).catch(function () { return ''; });
+    }
+    function rememberInvoice() {
+        if (!view.inv || !view.inv.hash) return;
+        if (!store.invoices) store.invoices = [];
+        store.invoices.push({ h: view.inv.hash, at: Date.now() });
+        if (store.invoices.length > 40) store.invoices = store.invoices.slice(-40);
+    }
+    function backupStore() {
+        var d = new Date();
+        var pad = function (n) { return ('0' + n).slice(-2); };
+        var stamp = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
+        var data = JSON.stringify({ app: 'asnaf', v: 1, at: d.toISOString(), items: store.items, sales: store.sales });
+        return download('asnaf-backup-' + stamp + '.json', data, 'application/json');
+    }
+    function mergeAllDuplicates() {
+        var before = store.items.length;
+        var map = {}, out = [];
+        store.items.forEach(function (it) {
+            var k = mergeKey(it.name, it.batch, it.expiry);
+            var first = map[k];
+            if (!first) { map[k] = it; out.push(it); return; }
+            first.qty = (Number(first.qty) || 0) + (Number(it.qty) || 0);
+            if (it.price != null) first.price = it.price;
+            if (it.cost != null) first.cost = it.cost;
+            if (it.review) first.review = true;
+            if (it.barcode && !first.barcode) first.barcode = it.barcode;
+        });
+        var removed = before - out.length;
+        if (!removed) { view.msg = 'مفيش سطور مكررة.'; return render(); }
+        if (!backupStore()) { view.msg = 'مش عارف أنزل النسخة الاحتياطية، فمش هدمج حاجة. جرب من متصفح تاني.'; return render(); }
+        store.items = out;
+        writeStore(store);
+        view.msg = 'اتدمج ' + removed + ' سطر مكرر. المخزون بقى ' + out.length + ' صنف. النسخة القديمة نزلت في ملف asnaf-backup في التنزيلات.';
+        render();
     }
 
     /* ---------- actions ---------- */
@@ -1519,6 +1612,14 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         if (price !== null && (!isFinite(price) || price < 0)) { view.err = 'سعر البيع لازم يكون رقم'; view.form.draft = d; return render(); }
         var props = { name: d.name.trim(), batch: d.batch.trim(), barcode: d.barcode.trim(), expiry: d.expiry, expiry_state: d.expiry ? 'ok' : 'blank', qty: qty, cost: cost, price: price, review: false };
         var savedId = view.form.id;
+        if (!savedId) {
+            var same = findSameRow(props.name, props.batch, props.expiry);
+            if (same) {
+                view.err = 'الصنف ده متسجل قبل كده بنفس التشغيلة والتاريخ، والكمية فيه ' + (same.qty || 0) + '. عدّل السطر الموجود بدل ما تضيفه تاني.';
+                view.form.draft = d;
+                return render();
+            }
+        }
         if (savedId) {
             store.items = store.items.map(function (i) { return i.id === savedId ? Object.assign({}, i, props) : i; });
         } else {
@@ -1688,7 +1789,11 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
                     '<button class="btn ghost small" data-act="inv-drop" data-i="' + i + '">شيل</button></div></li>';
             });
             html += '</ul>';
-            html += '<div class="actions" style="margin-top:10px"><button class="btn" data-act="inv-add-all">ضيف الكل للمخزون</button></div>';
+            if (view.inv.dupWarn && !view.inv.dupOk) {
+                html += '<p class="err" style="margin-top:10px">الفاتورة دي اتضافت قبل كده. لو دي فعلاً نفس الفاتورة، متضيفهاش تاني.</p>';
+            }
+            html += '<div class="actions" style="margin-top:10px"><button class="btn" data-act="inv-add-all">' +
+                (view.inv.dupWarn && !view.inv.dupOk ? 'ضيف برضه' : 'ضيف الكل للمخزون') + '</button></div>';
             html += '<p class="hint">دوس ✓ على السطر اللي صح يتضاف على طول، أو «ضيف الكل للمخزون» للناس كلها. اللي عليه ⚠ راجعه الأول.</p>';
         }
         if (n) {
@@ -1715,7 +1820,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         compressPhoto(file, 2200, 0.85).then(function (blob) {
             if (!blob) throw new Error('no blob');
             if (view.inv && view.inv.url) { try { URL.revokeObjectURL(view.inv.url); } catch (e) { } }
-            view.inv = { url: URL.createObjectURL(blob), blob: blob, saved: [], zoom: false, rows: null, busy: false, err: '' };
+            view.inv = { url: URL.createObjectURL(blob), blob: blob, saved: [], zoom: false, rows: null, busy: false, err: '', hash: '', dupWarn: false, dupOk: false };
             view.msg = ''; view.err = '';
             view.form = { id: null, draft: blankDraft(), hint: 'السطر الأول من الفاتورة', confirm: false };
             render();
@@ -1727,7 +1832,8 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
     var WORKER_URL = 'https://asnaf-reader.amrbasha-usa.workers.dev/';
     function readInvoice() {
         if (!view.inv || !view.inv.blob || view.inv.busy) return;
-        view.inv.busy = true; view.inv.err = ''; view.inv.rows = null;
+        view.inv.busy = true; view.inv.err = ''; view.inv.rows = null; view.inv.dupWarn = false; view.inv.dupOk = false;
+        photoHash(view.inv.blob).then(function (h) { if (view.inv) view.inv.hash = h; });
         render();
         var fr = new FileReader();
         fr.onerror = function () { view.inv.busy = false; view.inv.err = 'مقدرتش أفتح الصورة. جرب تاني.'; render(); };
@@ -1746,6 +1852,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
                 if (!d || !d.rows || !d.rows.length) throw new Error('empty');
                 view.inv.rows = d.rows;
                 view.inv.busy = false;
+                view.inv.dupWarn = !!(view.inv.hash && (store.invoices || []).some(function (x) { return x.h === view.inv.hash; }));
                 render();
             }).catch(function (e) {
                 view.inv.busy = false;
@@ -1758,14 +1865,13 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         fr.readAsDataURL(view.inv.blob);
     }
     function pushReadRow(r, confirmed) {
-        if (!r || !r.name) return false;
+        if (!r || !r.name) return null;
         var qty = Number(r.qty);
         var qtyUnknown = !(isFinite(qty) && qty > 0);
         if (qtyUnknown) qty = 1;
         var cost = r.cost == null ? null : Number(r.cost);
         var price = r.sale_price == null ? null : Number(r.sale_price);
-        store.items.push({
-            id: uid('it-'),
+        return addOrMerge({
             name: String(r.name).trim(),
             batch: String(r.batch || '').trim(),
             barcode: '',
@@ -1776,25 +1882,30 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             price: price,
             review: confirmed ? false : (needsEye(r) || qtyUnknown)
         });
-        return true;
     }
     function acceptReadRow(i) {
         if (!view.inv || !view.inv.rows) return;
         var r = view.inv.rows[i];
         if (!r) return;
-        if (!pushReadRow(r, true)) return;
+        var res = pushReadRow(r, true);
+        if (!res) return;
         writeStore(store);
         view.inv.rows = view.inv.rows.filter(function (_, k) { return k !== i; });
-        view.msg = 'اتضاف ' + String(r.name || '').trim() + ' للمخزون.';
+        view.msg = res.merged
+            ? 'اتضاف على ' + String(res.item.name || '') + ': الكمية بقت ' + (res.item.qty || 0) + '.'
+            : 'اتضاف ' + String(r.name || '').trim() + ' للمخزون.';
         render();
     }
     function addAllRead() {
         if (!view.inv || !view.inv.rows || !view.inv.rows.length) return;
-        var added = 0;
-        view.inv.rows.forEach(function (r) { if (pushReadRow(r, false)) added++; });
+        if (view.inv.dupWarn && !view.inv.dupOk) { view.inv.dupOk = true; return render(); }
+        var added = 0, merged = 0;
+        view.inv.rows.forEach(function (r) { var res = pushReadRow(r, false); if (res) { added++; if (res.merged) merged++; } });
+        rememberInvoice();
         writeStore(store);
         view.inv.rows = null;
-        view.msg = 'اتضاف ' + added + ' سطر للمخزون.';
+        view.inv.dupWarn = false; view.inv.dupOk = false;
+        view.msg = 'اتضاف ' + added + ' سطر للمخزون' + (merged ? ' · ' + merged + ' منهم راحوا على أصناف موجودة' : '') + '.';
         render();
     }
     function dropReadRow(i) {
@@ -1869,6 +1980,8 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             return;
         }
         if (act === 'date-photo') { var f2 = document.getElementById('dateFile'); if (f2) f2.click(); return; }
+        if (act === 'backup') { view.msg = backupStore() ? 'نزلت نسخة احتياطية كاملة باسم asnaf-backup في التنزيلات.' : 'مش عارف أنزل الملف.'; return render(); }
+        if (act === 'merge-dupes') return mergeAllDuplicates();
         if (act === 'export-toggle') { view.exportOpen = !view.exportOpen; return render(); }
         if (act === 'import-toggle') { view.importOpen = !view.importOpen; return render(); }
         if (act === 'export-csv') { download('asnaf-' + new Date().toISOString().slice(0, 10) + '.csv', csvText(), 'text/csv;charset=utf-8'); view.msg = 'نزّل الملف.'; return render(); }
@@ -1882,7 +1995,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             var ta = document.getElementById('importText');
             var r = parseList(ta ? ta.value : '');
             view.importText = '';
-            view.msg = 'اتضاف ' + r.added + ' صنف' + (r.skipped ? ' · ' + r.skipped + ' مكرر اتخطى' : '') + (r.bad ? ' · ' + r.bad + ' سطر فيه مشكلة' : '');
+            view.msg = 'اتضاف ' + r.added + ' صنف' + (r.merged ? ' · ' + r.merged + ' على أصناف موجودة' : '') + (r.bad ? ' · ' + r.bad + ' سطر فيه مشكلة' : '');
             return render();
         }
     });
@@ -1922,6 +2035,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
     /* expose a few helpers for tests */
     window.Asnaf = {
         parseList: parseList, parseDate: parseDate, daysLeft: daysLeft, levelOf: levelOf, describe: describe,
+        mergeKey: mergeKey, addOrMerge: addOrMerge, countDuplicates: countDuplicates,
         store: function () { return store; }, render: render, setView: function (v) { Object.assign(view, v); }
     };
 
