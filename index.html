@@ -102,6 +102,22 @@ footer{font-size:12px;color:var(--ink2);text-align:center;margin-top:18px;line-h
 .inv-zoom .x{position:fixed;top:10px;left:10px;z-index:1000;background:#fff;color:#111;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700}
 .inv-bar{display:flex;gap:8px;margin:10px 0 0}
 .inv-bar .btn{flex:1}
+.exp3{display:flex;gap:8px;margin-top:6px}
+.exp3 select{flex:1;min-width:0;padding:12px 8px;border-radius:12px;border:1px solid #dcd7cc;background:#fff;font:inherit;color:inherit;direction:rtl}
+.expiry-block{margin:12px 0 4px}
+.expiry-block .lbl{display:block;font-size:13px;color:#6b6459;margin-bottom:2px}
+.expiry-echo{font-size:13px;color:#2f6b4f;margin:6px 0 0}
+.exp3{display:flex;gap:8px;align-items:stretch}
+.exp3 .cal-btn{flex:0 0 auto;padding:0 14px;border-radius:12px;border:1px solid #dcd7cc;background:#fff;font:inherit;color:inherit}
+.cal{margin-top:10px;border:1px solid #e6e1d6;border-radius:14px;padding:10px;background:#fff}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-h b{font-weight:600}
+.cal-h button{border:1px solid #e6e1d6;background:#fff;border-radius:10px;padding:6px 12px;font:inherit;color:inherit}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-g span{text-align:center;font-size:12px;color:#8a8377;padding:2px 0}
+.cal-g button{border:0;background:#f7f5f0;border-radius:10px;padding:10px 0;font:inherit;color:inherit}
+.cal-g button.on{background:#2f6b4f;color:#fff}
+.cal-g button:disabled{background:transparent;color:#c9c3b8}
 </style>
 </head>
 <body>
@@ -1273,6 +1289,73 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         if (qi && view.query) { qi.focus(); var v = qi.value; qi.value = ''; qi.value = v; }
     }
 
+    var MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    function expiryParts(iso) {
+        var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) } : { y: 0, m: 0, d: 0 };
+    }
+    function expiryWords(iso) {
+        var p = expiryParts(iso);
+        if (!p.d || !p.m || !p.y) return 'لسه مفيش تاريخ. اختار يوم وشهر وسنة.';
+        return p.d + ' ' + MONTHS_AR[p.m - 1] + ' ' + p.y;
+    }
+    function expirySelectsHtml(iso) {
+        var p = expiryParts(iso), y0 = new Date().getFullYear();
+        var days = '<option value="">يوم</option>', months = '<option value="">شهر</option>', years = '<option value="">سنة</option>';
+        for (var d = 1; d <= 31; d++) days += '<option value="' + d + '"' + (p.d === d ? ' selected' : '') + '>' + d + '</option>';
+        for (var m = 1; m <= 12; m++) months += '<option value="' + m + '"' + (p.m === m ? ' selected' : '') + '>' + MONTHS_AR[m - 1] + '</option>';
+        var ys = [];
+        for (var y = y0; y <= y0 + 9; y++) ys.push(y);
+        if (p.y && ys.indexOf(p.y) < 0) ys.unshift(p.y);
+        ys.forEach(function (y) { years += '<option value="' + y + '"' + (p.y === y ? ' selected' : '') + '>' + y + '</option>'; });
+        return '<div class="exp3"><select id="f-exp-d">' + days + '</select><select id="f-exp-m">' + months + '</select><select id="f-exp-y">' + years + '</select>' +
+            '<button type="button" class="cal-btn" data-act="cal-toggle">تقويم</button></div>';
+    }
+    function calMonth(iso) {
+        var p = expiryParts(iso);
+        var now = new Date();
+        return { y: p.y || now.getFullYear(), m: p.m || (now.getMonth() + 1) };
+    }
+    function calHtml(iso) {
+        var c = (view.form && view.form.cal) || calMonth(iso);
+        var y = c.y, m = c.m;
+        var first = new Date(Date.UTC(y, m - 1, 1));
+        var startDow = first.getUTCDay();
+        var daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        var p = expiryParts(iso);
+        var cells = '';
+        var wd = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+        wd.forEach(function (w) { cells += '<span>' + w + '</span>'; });
+        for (var i = 0; i < startDow; i++) cells += '<button disabled></button>';
+        for (var d = 1; d <= daysInMonth; d++) {
+            var on = (p.y === y && p.m === m && p.d === d);
+            var isoD = y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+            cells += '<button class="' + (on ? 'on' : '') + '" data-act="cal-pick" data-d="' + isoD + '">' + d + '</button>';
+        }
+        return '<div class="cal"><div class="cal-h"><button data-act="cal-prev">‹</button><b>' + MONTHS_AR[m - 1] + ' ' + y +
+            '</b><button data-act="cal-next">›</button></div><div class="cal-g">' + cells + '</div></div>';
+    }
+    function expiryFromSelects() {
+        function g(id) { var e = document.getElementById(id); return e ? e.value : ''; }
+        var d = g('f-exp-d'), m = g('f-exp-m'), y = g('f-exp-y');
+        if (!d || !m || !y) return '';
+        return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+    }
+    function syncExpiryUi(iso) {
+        if (view.form) view.form.draft.expiry = iso;
+        var echo = document.getElementById('expiryEcho');
+        if (echo) echo.textContent = expiryWords(iso);
+        var clr = document.querySelector('[data-act="expiry-clear"]');
+        if (clr) clr.style.display = iso ? '' : 'none';
+    }
+    function setExpirySelects(iso) {
+        var p = expiryParts(iso);
+        var a = document.getElementById('f-exp-d'), b = document.getElementById('f-exp-m'), c = document.getElementById('f-exp-y');
+        if (a) a.value = p.d ? String(p.d) : '';
+        if (b) b.value = p.m ? String(p.m) : '';
+        if (c) c.value = p.y ? String(p.y) : '';
+        syncExpiryUi(p.d && p.m && p.y ? iso : '');
+    }
     function formHtml(f) {
         var d = f.draft;
         var unit = null, total = null;
@@ -1286,9 +1369,12 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         html += '<label>اسم الصنف<input id="f-name" value="' + esc(d.name) + '" autocomplete="off"></label>';
         html += '<label>باركود<span style="display:flex;gap:8px"><input id="f-barcode" dir="ltr" inputmode="numeric" value="' + esc(d.barcode) + '" style="flex:1">' +
             '<button class="chip" data-act="scan">امسح</button></span></label>';
-        html += '<div class="two"><label>رقم التشغيلة<input id="f-batch" dir="ltr" value="' + esc(d.batch) + '"></label>' +
-            '<label>تاريخ الصلاحية<input id="f-expiry" dir="ltr" type="date" value="' + esc(d.expiry) + '"></label></div>';
-        html += '<div class="actions" style="margin:0 0 10px"><button class="btn ghost small" data-act="date-photo">📷 اقرا التاريخ من صورة</button></div>';
+        html += '<label>رقم التشغيلة<input id="f-batch" dir="ltr" value="' + esc(d.batch) + '"></label>';
+        html += '<div class="expiry-block"><span class="lbl">تاريخ الصلاحية</span>' + expirySelectsHtml(d.expiry) +
+            '<p class="expiry-echo" id="expiryEcho">' + esc(expiryWords(d.expiry)) + '</p>' +
+            (view.form && view.form.cal ? calHtml(d.expiry) : '') + '</div>';
+        html += '<div class="actions" style="margin:0 0 10px"><button class="btn ghost small" data-act="date-photo">📷 اقرا التاريخ من صورة</button>' +
+            '<button class="btn ghost small" data-act="expiry-clear"' + (d.expiry ? '' : ' style="display:none"') + '>مسح</button></div>';
         if (view.dateMsg) html += '<p class="hint">' + esc(view.dateMsg) + '</p>';
         html += '<input type="file" accept="image/*" capture="environment" id="dateFile" hidden>';
         html += '<div class="three"><label>الكمية<input id="f-qty" dir="ltr" type="number" inputmode="numeric" min="0" value="' + esc(d.qty) + '"></label>' +
@@ -1414,7 +1500,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
     }
     function readForm() {
         function v(id) { var el = document.getElementById(id); return el ? el.value : ''; }
-        return { name: v('f-name'), batch: v('f-batch'), barcode: v('f-barcode'), expiry: v('f-expiry'), qty: v('f-qty'), cost: v('f-cost'), price: v('f-price') };
+        return { name: v('f-name'), batch: v('f-batch'), barcode: v('f-barcode'), expiry: expiryFromSelects(), qty: v('f-qty'), cost: v('f-cost'), price: v('f-price') };
     }
     function saveForm() {
         if (!view.form) return;
@@ -1710,8 +1796,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
         view.dateMsg = 'بقرا الصورة…'; render();
         window.PharmacyOCR.readExpiryFromFile(file).then(function (res) {
             if (res && res.status === 'ok' && res.iso) {
-                var el = document.getElementById('f-expiry');
-                if (el) el.value = res.iso;
+                setExpirySelects(res.iso);
                 view.dateMsg = 'قريت ' + (res.text || res.iso) + '. راجع التاريخ قبل الحفظ.';
             } else {
                 view.dateMsg = (res && res.message) || 'مقدرتش أقرا التاريخ بوضوح. اكتبه بإيدك.';
@@ -1754,6 +1839,24 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             view.inv = null; view.form = null; view.msg = ''; view.err = ''; return render();
         }
         if (act === 'inv-new') { view.form = { id: null, draft: blankDraft(), hint: 'السطر اللي بعده', confirm: false }; return render(); }
+        if (act === 'expiry-clear') { setExpirySelects(''); return; }
+        if (act === 'cal-toggle') { if (!view.form) return; view.form.cal = view.form.cal ? null : calMonth(expiryFromSelects()); return render(); }
+        if (act === 'cal-prev' || act === 'cal-next') {
+            if (!view.form) return;
+            var cm = view.form.cal || calMonth(expiryFromSelects());
+            var ny = cm.y, nm = cm.m + (act === 'cal-next' ? 1 : -1);
+            if (nm < 1) { nm = 12; ny--; } if (nm > 12) { nm = 1; ny++; }
+            view.form.cal = { y: ny, m: nm };
+            return render();
+        }
+        if (act === 'cal-pick') {
+            if (!view.form) return;
+            var picked = el.getAttribute('data-d');
+            view.form.cal = null;
+            render();
+            setExpirySelects(picked);
+            return;
+        }
         if (act === 'date-photo') { var f2 = document.getElementById('dateFile'); if (f2) f2.click(); return; }
         if (act === 'export-toggle') { view.exportOpen = !view.exportOpen; return render(); }
         if (act === 'import-toggle') { view.importOpen = !view.importOpen; return render(); }
@@ -1794,7 +1897,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
     document.addEventListener('change', function (e) {
         if (e.target && e.target.id === 'invoiceFile') { var f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) invoicePhoto(f); return; }
         if (e.target && e.target.id === 'dateFile') { var g = e.target.files && e.target.files[0]; e.target.value = ''; if (g) datePhoto(g); return; }
-        if (e.target && e.target.id === 'f-expiry') { if (view.form) { view.form.draft = readForm(); } }
+        if (e.target && e.target.id && e.target.id.indexOf('f-exp-') === 0) { syncExpiryUi(expiryFromSelects()); return; }
     });
 
     document.addEventListener('keydown', function (e) {
@@ -1822,4 +1925,4 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
 
 </script>
 </body>
-                </html>
+</html>
