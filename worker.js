@@ -79,7 +79,7 @@ export default {
 
     /* same product spelled two ways: drop the marks, unify the letter shapes, keep the
        spaces, so a split word still counts as a different reading */
-    const normName = (s) => String(s == null ? "" : s)
+    const normName = (s) => toLatin(s)
       .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, "")
       .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627")
       .replace(/\u0649/g, "\u064A")
@@ -87,6 +87,9 @@ export default {
       .replace(/\s+/g, " ")
       .trim()
       .toLowerCase();
+
+    /* the numbers inside a name are the strength and the pack size: ٥٠ مجم is not ٢٠ مجم */
+    const digitsOf = (s) => toLatin(s).replace(/[^0-9]/g, "");
 
     const vocabNorm = new Map();
     names.forEach((n) => {
@@ -198,7 +201,9 @@ export default {
         }
         /* the name is read twice. When the two reads agree, or one of them is exactly a product
            already in stock, the row is trusted; otherwise it is flagged instead of quietly
-           storing a name the reader was not sure of. */
+           storing a name the reader was not sure of. A disagreement in the numbers inside the
+           name is never resolved by the stock list: a different strength or pack size is a
+           different product, so that row is always flagged. */
         const nameA = (r.name || "").trim();
         const nameB = namesByLine.has(i + 1) ? namesByLine.get(i + 1).trim() : "";
         let name = nameA;
@@ -206,7 +211,10 @@ export default {
         if (nameB) {
           const kA = normName(nameA);
           const kB = normName(nameB);
+          const dA = digitsOf(nameA);
+          const dB = digitsOf(nameB);
           if (kA && kA === kB) nameState = "ok";
+          else if (dA && dB && dA !== dB) nameState = "digits";
           else if (vocabNorm.has(kA)) { name = vocabNorm.get(kA); nameState = "ok"; }
           else if (vocabNorm.has(kB)) { name = vocabNorm.get(kB); nameState = "ok"; }
           else nameState = "mismatch";
@@ -224,7 +232,7 @@ export default {
           margin_pct: margin,
           cost: cost,
           cost_state: costState,
-          check: costState === "disagree" || cost === null || nameState === "mismatch"
+          check: costState === "disagree" || cost === null || nameState === "mismatch" || nameState === "digits"
         };
       });
       return out({ rows: rows, count: rows.length, cross_checked: byLine.size > 0 });
