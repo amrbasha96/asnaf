@@ -79,14 +79,17 @@ export default {
 
     const pRows =
       "This is a photo of an Egyptian pharmacy supplier invoice (STAR). It may be rotated; read it in whichever orientation is upright. " +
-      "Reading the table from its right-hand edge, the columns are: line number; the item-code column, " +
-      "which on this supplier carries a two-digit number that is that line's margin percentage; the batch column " +
+      "Reading each printed line from the line-number column onward, the columns are: the line number; " +
+      "a two-digit number in the item-code column that is that line's margin percentage; the batch column, " +
       "with the expiry printed under it as dd/mm/yyyy; the Arabic item name; the quantity; " +
-      "the unit sale price; a discount column that repeats the same number on every line; " +
-      "and the printed line total, a money figure for that line. " + vocab +
+      "the unit sale price; and the printed line total for that line. " +
+      "One column repeats the same money figure on every line (a supplier discount); that repeating figure " +
+      "is never the unit sale price and never the line total. The unit sale price and the line total both " +
+      "change from line to line. " + vocab +
       'Return ONLY JSON {"rows":[{"line":n,"name":str,"batch":str,"expiry_text":str,"qty":n,"sale_price":n,"line_total":n,"margin_pct":n}]} ' +
       "with one object per printed line, in printed order, all of them. " +
       "line_total must be the money figure actually printed for that line, copied as printed; never calculate it and never copy another line's total. " +
+      "sale_price must be the unit sale price printed on that same line, never the figure that repeats on every line. " +
       "margin_pct is the two-digit number printed in the item-code column on that same line; use null when you cannot read it. " +
       "Never take margin_pct from the discount column that repeats on every line. " +
       "expiry_text must be the characters actually printed in that line's expiry cell, copied exactly as printed, digits only as they appear. " +
@@ -101,27 +104,51 @@ export default {
       "For each line return the characters you actually see in that line's expiry cell, copied as printed. " +
       "Use an empty string when the cell is blank, and ? for any digit you cannot read. " +
       "Never copy a date from another line and never complete a date you cannot see. " +
-      'Return ONLY JSON {"expiries":[str, ...]} with exactly one string per printed line.';
+      'Return ONLY JSON {"expiries":[{"line":n,"expiry_text":str}]} with one object per printed line, in printed order, all of them, ' +
+      "where line is the printed line number of that row.";
 
     try {
       const [a, c] = await Promise.all([
         gem(env, pRows, image, mime),
         gem(env, pExp, image, mime).catch(() => null)
       ]);
-      const cross = c && Array.isArray(c.expiries) ? c.expiries : null;
-      const rows = (a.rows || []).map((r, i) => {
+      const rowsA = a.rows || [];
+      /* the second read is matched to the rows by the printed line number, so a dropped
+         cell cannot shift every date after it */
+      const byLine = new Map();
+      if (c && Array.isArray(c.expiries)) {
+        c.expiries.forEach((e, i) => {
+          if (e === null || e === undefined) return;
+          const ln = typeof e === "object" ? Number(e.line) : i + 1;
+          const txt = typeof e === "object" ? e.expiry_text : e;
+          if (Number.isFinite(ln) && !byLine.has(ln)) byLine.set(ln, txt == null ? "" : String(txt));
+        });
+      }
+      const rows = rowsA.map((r, i) => {
         const sale = typeof r.sale_price === "number" ? r.sale_price : null;
         const qty = typeof r.qty === "number" ? r.qty : null;
         const total = typeof r.line_total === "number" ? r.line_total : null;
         const margin = typeof r.margin_pct === "number" ? r.margin_pct : null;
         /* what the pharmacy paid per unit: the printed line total over the printed quantity.
            The margin percentage is only a fallback for a line whose total is unreadable. */
+        /* the two printed numbers must agree: line total / qty is the same money as
+           sale price less the margin percentage. When they disagree the model misread one
+           of them, so the row is flagged for the counter instead of storing a wrong cost. */
+        const derived = margin !== null && sale !== null ? Math.round(sale * (1 - margin / 100) * 100) / 100 : null;
         let cost = null;
-        if (total !== null && qty !== null && qty > 0) cost = Math.round((total / qty) * 100) / 100;
-        else if (margin !== null && sale !== null) cost = Math.round(sale * (1 - margin / 100) * 100) / 100;
+        let costState = "none";
+        if (total !== null && qty !== null && qty > 0) {
+          const fromTotal = Math.round((total / qty) * 100) / 100;
+          if (derived !== null && Math.abs(derived - fromTotal) > 0.01) costState = "disagree";
+          else { cost = fromTotal; costState = "total"; }
+        } else if (derived !== null) {
+          cost = derived;
+          costState = "margin";
+        }
         let ex;
-        if (cross) {
-          ex = combineExpiry(r.expiry_text, cross[i]);
+        const crossText = byLine.has(i + 1) ? byLine.get(i + 1) : null;
+        if (crossText !== null) {
+          ex = combineExpiry(r.expiry_text, crossText);
         } else {
           const only = parseExpiry(r.expiry_text);
           ex = only.state === "ok" ? { expiry: only.iso, state: "single" }
@@ -138,10 +165,12 @@ export default {
           sale_price: sale,
           line_total: total,
           margin_pct: margin,
-          cost: cost
+          cost: cost,
+          cost_state: costState,
+          check: costState === "disagree" || cost === null
         };
       });
-      return out({ rows: rows, count: rows.length, cross_checked: !!cross });
+      return out({ rows: rows, count: rows.length, cross_checked: byLine.size > 0 });
     } catch (e) {
       return out({ error: "read-failed", detail: String(e.message || e).slice(0, 200) }, 502);
     }
