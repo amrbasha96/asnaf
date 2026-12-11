@@ -1921,26 +1921,31 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             if (cx + cw > W) cw = W - cx;
             if (cy + ch > H) ch = H - cy;
             if (cw < 8 || ch < 8) return false;
-            /* the rows are the thin slices: the box hugs the name column, so the lines
-               stack along its short side and the names run along its long side */
-            var rowAxisY = ch <= cw;
+            /* the lines stack along whichever side of the box is longer, so each cell
+               keeps a whole line height; a cell is then turned so its name reads
+               across the strip and magnified on its short side */
+            var rowAxisY = ch > cw;
             var cellLen = (rowAxisY ? ch : cw) / n;
-            if (cellLen < 3) return false;
-            var base = rowAxisY ? cw : ch;
-            var scale = Math.min(5, Math.max(2, 1100 / base));
+            var lineLen = rowAxisY ? cw : ch;
+            if (cellLen < 6 || lineLen < 20) return false;
+            var scale = Math.min(6, Math.max(2, 62 / cellLen));
             var cells = [];
             for (var i = 0; i < n; i++) {
                 var sx = rowAxisY ? cx : cx + i * cellLen;
                 var sy = rowAxisY ? cy + i * cellLen : cy;
                 var sw = rowAxisY ? cw : cellLen;
                 var sh = rowAxisY ? cellLen : ch;
+                var w2 = Math.max(1, Math.round(sw * scale));
+                var h2 = Math.max(1, Math.round(sh * scale));
                 var c = document.createElement('canvas');
-                c.width = Math.max(1, Math.round(sw * scale));
-                c.height = Math.max(1, Math.round(sh * scale));
+                c.width = h2; c.height = w2;   /* turned a quarter so the name reads across */
                 var g = c.getContext('2d');
+                g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
                 g.imageSmoothingEnabled = true;
                 if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high';
-                g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+                g.translate(c.width, 0);
+                g.rotate(Math.PI / 2);
+                g.drawImage(img, sx, sy, sw, sh, 0, 0, w2, h2);
                 cells.push(c);
             }
             var strips = [];
