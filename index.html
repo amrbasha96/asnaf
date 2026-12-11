@@ -96,6 +96,9 @@ details summary{cursor:pointer;font-size:14px;color:var(--green2);margin-bottom:
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;font-size:13px}
 footer{font-size:12px;color:var(--ink2);text-align:center;margin-top:18px;line-height:1.7}
 .pill{font-size:12px;background:#eef5f2;color:#1f5b4d;border-radius:999px;padding:2px 10px}
+.inv-cropwrap{position:relative;display:block;touch-action:none;user-select:none;-webkit-user-select:none;margin:10px 0}
+.cropbox{position:absolute;border:2px dashed #b4462a;background:rgba(180,70,42,.12);border-radius:6px;pointer-events:none}
+.cropbox.empty{display:none}
 .inv-photo{width:100%;max-height:38vh;object-fit:contain;background:#111;border-radius:14px;display:block;margin:0 auto}
 .inv-zoom{position:fixed;inset:0;z-index:999;background:#000;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px}
 .inv-zoom img{width:100%;max-width:none;display:block}
@@ -1152,7 +1155,7 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
     }
 
     function render() {
-        if (view.inv) { app().innerHTML = invHtml(); return; }
+        if (view.inv) { app().innerHTML = invHtml(); attachCrop(); return; }
         var t = totals();
         var today = startOfToday();
         var expired = t.rows.filter(function (x) { return x.level === 'expired'; }).length;
@@ -1767,12 +1770,15 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             '<div class="alert-head"><h2>فاتورة المخزن</h2><span class="meta">' + (n ? 'اتضاف ' + n + ' سطر' : 'لسه مفيش سطور') + '</span></div>' +
             '<p class="note">الصورة دي جوه التطبيق وبتفضل هنا لحد ما تقفل الشاشة. املا السطر من الصورة، وكل «حفظ» بينزل المخزون على طول.</p>' +
             '<p class="hint" style="margin:0 0 10px">لو الأسماء طلعت مقلوبة، قرّب الموبايل من عمود الاسم وصوّر تاني.</p>' +
-            '<img class="inv-photo" src="' + view.inv.url + '" alt="صورة الفاتورة" data-act="inv-zoom">' +
+            '<div class="inv-cropwrap" id="cropwrap"><img class="inv-photo" src="' + view.inv.url + '" alt="صورة الفاتورة" style="margin:0">' +
+            '<div class="cropbox' + (savedCrop() ? '' : ' empty') + '" id="cropbox"></div></div>' +
+            '<p class="hint" style="margin:0 0 8px">اسحب بإصبعك على عمود الاسم في الصورة مرة واحدة، وهحفظ التحديد للفاتورة الجاية.</p>' +
             '<div class="inv-bar"><button class="btn ghost small" data-act="inv-zoom">تكبير الصورة</button>' +
             '<button class="btn ghost small" data-act="inv-close">خلصت</button></div>' +
             '<div class="actions" style="margin-top:10px"><button class="btn" data-act="inv-read">' +
             (view.inv.busy ? 'بقرا الفاتورة…' : 'اقرا الفاتورة') + '</button></div>' +
             (view.inv.err ? '<p class="hint" style="margin-top:8px">' + esc(view.inv.err) + '</p>' : '') +
+            (view.inv.cropNote ? '<p class="hint" style="margin-top:8px">' + esc(view.inv.cropNote) + '</p>' : '') +
             (view.inv.busy ? '<p class="hint" style="margin-top:8px">استنى شوية، بقرا الأصناف والتواريخ والأسعار.</p>' : '');
         if (view.msg) html += '<p class="hint" style="margin-top:10px">' + esc(view.msg) + '</p>';
         if (view.inv.rows && view.inv.rows.length) {
@@ -1831,6 +1837,149 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             render();
         });
     }
+
+    /* ---------- name column framing ----------
+       The printed name column is only a few pixels tall in a phone photo and the reader
+       guesses at it. He drags one box over that column once; every invoice after that
+       cuts the same box into one cell per line, magnifies the cells and reads those. */
+    var CROP_KEY = 'asnaf.crop.v1';
+    function savedCrop() {
+        try {
+            var c = JSON.parse(localStorage.getItem(CROP_KEY) || 'null');
+            if (!c) return null;
+            if (!(c.w > 0.03 && c.h > 0.03 && c.w <= 1 && c.h <= 1)) return null;
+            if (!(c.x >= 0 && c.y >= 0 && c.x + c.w <= 1.001 && c.y + c.h <= 1.001)) return null;
+            return c;
+        } catch (e) { return null; }
+    }
+    function setCrop(c) { try { localStorage.setItem(CROP_KEY, JSON.stringify(c)); } catch (e) { } }
+    function attachCrop() {
+        var wrap = document.getElementById('cropwrap');
+        var box = document.getElementById('cropbox');
+        if (!wrap || !box) return;
+        var cur = savedCrop();
+        function paint(c) {
+            if (!c) { box.className = 'cropbox empty'; return; }
+            box.className = 'cropbox';
+            box.style.left = (c.x * 100) + '%';
+            box.style.top = (c.y * 100) + '%';
+            box.style.width = (c.w * 100) + '%';
+            box.style.height = (c.h * 100) + '%';
+        }
+        paint(cur);
+        var start = null;
+        function pt(e) {
+            var r = wrap.getBoundingClientRect();
+            return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+        }
+        wrap.addEventListener('pointerdown', function (e) {
+            e.preventDefault();
+            start = pt(e);
+            wrap.setPointerCapture && wrap.setPointerCapture(e.pointerId);
+        });
+        wrap.addEventListener('pointermove', function (e) {
+            if (!start) return;
+            var p = pt(e);
+            paint({ x: Math.min(start.x, p.x), y: Math.min(start.y, p.y), w: Math.abs(p.x - start.x), h: Math.abs(p.y - start.y) });
+        });
+        wrap.addEventListener('pointerup', function (e) {
+            if (!start) return;
+            var p = pt(e);
+            var c = { x: Math.min(start.x, p.x), y: Math.min(start.y, p.y), w: Math.abs(p.x - start.x), h: Math.abs(p.y - start.y) };
+            start = null;
+            if (c.w < 0.03 || c.h < 0.03) { paint(savedCrop()); return; }
+            setCrop(c); paint(c);
+        });
+    }
+    function normName(s) {
+        return String(s == null ? '' : s)
+            .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+            .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+            .replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g, '')
+            .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+            .replace(/\u0649/g, '\u064A')
+            .replace(/\u0629/g, '\u0647')
+            .replace(/\s+/g, ' ')
+            .trim().toLowerCase();
+    }
+    function loadImg(src) {
+        return new Promise(function (res, rej) {
+            var im = new Image();
+            im.onload = function () { res(im); };
+            im.onerror = rej;
+            im.src = src;
+        });
+    }
+    function namesFromCrop(rows) {
+        var crop = savedCrop();
+        if (!crop || !view.inv || !rows || !rows.length) return Promise.resolve(false);
+        var n = rows.length;
+        return loadImg(view.inv.url).then(function (img) {
+            var W = img.naturalWidth, H = img.naturalHeight;
+            var cx = Math.round(crop.x * W), cy = Math.round(crop.y * H);
+            var cw = Math.round(crop.w * W), ch = Math.round(crop.h * H);
+            if (cx + cw > W) cw = W - cx;
+            if (cy + ch > H) ch = H - cy;
+            if (cw < 8 || ch < 8) return false;
+            /* the rows are the thin slices: the box hugs the name column, so the lines
+               stack along its short side and the names run along its long side */
+            var rowAxisY = ch <= cw;
+            var cellLen = (rowAxisY ? ch : cw) / n;
+            if (cellLen < 3) return false;
+            var base = rowAxisY ? cw : ch;
+            var scale = Math.min(5, Math.max(2, 1100 / base));
+            var cells = [];
+            for (var i = 0; i < n; i++) {
+                var sx = rowAxisY ? cx : cx + i * cellLen;
+                var sy = rowAxisY ? cy + i * cellLen : cy;
+                var sw = rowAxisY ? cw : cellLen;
+                var sh = rowAxisY ? cellLen : ch;
+                var c = document.createElement('canvas');
+                c.width = Math.max(1, Math.round(sw * scale));
+                c.height = Math.max(1, Math.round(sh * scale));
+                var g = c.getContext('2d');
+                g.imageSmoothingEnabled = true;
+                if ('imageSmoothingQuality' in g) g.imageSmoothingQuality = 'high';
+                g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+                cells.push(c);
+            }
+            var strips = [];
+            for (var s0 = 0; s0 < cells.length; s0 += 5) {
+                var group = cells.slice(s0, s0 + 5);
+                var gap = Math.round(Math.max(6, group[0].height * 0.2));
+                var tw = 0, th = gap * (group.length - 1);
+                group.forEach(function (c) { tw = Math.max(tw, c.width); th += c.height; });
+                var out = document.createElement('canvas');
+                out.width = tw; out.height = th;
+                var og = out.getContext('2d');
+                og.fillStyle = '#fff'; og.fillRect(0, 0, tw, th);
+                var y = 0;
+                group.forEach(function (c) { og.drawImage(c, 0, y); y += c.height + gap; });
+                strips.push(out.toDataURL('image/jpeg', 0.9).split(',')[1]);
+            }
+            if (!strips.length) return false;
+            return fetch(WORKER_URL, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ mode: 'names', strips: strips })
+            }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+                if (!d || !d.strips) return false;
+                var flat = [];
+                d.strips.forEach(function (g) { if (g && g.length) flat = flat.concat(g); });
+                if (flat.length < Math.max(2, Math.floor(n / 2))) return false;
+                var used = 0;
+                flat.forEach(function (nm, idx) {
+                    var row = rows[idx];
+                    if (!row || !nm) return;
+                    var t = String(nm).trim();
+                    if (!t || t.indexOf('?') >= 0) return;
+                    used++;
+                    if (normName(t) !== normName(row.name || '')) { row.name = t; row.check = true; }
+                });
+                return used > 0;
+            });
+        }).catch(function () { return false; });
+    }
     var WORKER_URL = 'https://asnaf-reader.amrbasha-usa.workers.dev/';
     function readInvoice() {
         if (!view.inv || !view.inv.blob || view.inv.busy) return;
@@ -1856,6 +2005,11 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
                 view.inv.busy = false;
                 view.inv.dupWarn = !!(view.inv.hash && (store.invoices || []).some(function (x) { return x.h === view.inv.hash; }));
                 render();
+                namesFromCrop(d.rows).then(function (ok) {
+                    if (!view.inv || view.inv.rows !== d.rows) return;
+                    view.inv.cropNote = ok ? '' : 'التحديد اللي على الصورة مقدرش يقرا عمود الاسم، فاستخدمت القراية العادية. جرّب تحدد العمود تاني.';
+                    render();
+                });
             }).catch(function (e) {
                 view.inv.busy = false;
                 view.inv.err = (e && e.message === 'busy')
