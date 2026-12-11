@@ -96,7 +96,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--green2);margin-bottom:
 .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left;font-size:13px}
 footer{font-size:12px;color:var(--ink2);text-align:center;margin-top:18px;line-height:1.7}
 .pill{font-size:12px;background:#eef5f2;color:#1f5b4d;border-radius:999px;padding:2px 10px}
-.inv-cropwrap{position:relative;display:block;touch-action:none;user-select:none;-webkit-user-select:none;margin:10px 0}
+.inv-cropwrap{position:relative;display:inline-block;line-height:0;touch-action:none;user-select:none;-webkit-user-select:none;margin:10px 0}
 .cropbox{position:absolute;border:2px dashed #b4462a;background:rgba(180,70,42,.12);border-radius:6px;pointer-events:none}
 .cropbox.empty{display:none}
 .inv-photo{width:100%;max-height:38vh;object-fit:contain;background:#111;border-radius:14px;display:block;margin:0 auto}
@@ -1770,8 +1770,8 @@ window.PharmacyOCR = { readExpiryFromFile: readExpiryFromFile };
             '<div class="alert-head"><h2>فاتورة المخزن</h2><span class="meta">' + (n ? 'اتضاف ' + n + ' سطر' : 'لسه مفيش سطور') + '</span></div>' +
             '<p class="note">الصورة دي جوه التطبيق وبتفضل هنا لحد ما تقفل الشاشة. املا السطر من الصورة، وكل «حفظ» بينزل المخزون على طول.</p>' +
             '<p class="hint" style="margin:0 0 10px">لو الأسماء طلعت مقلوبة، قرّب الموبايل من عمود الاسم وصوّر تاني.</p>' +
-            '<div class="inv-cropwrap" id="cropwrap"><img class="inv-photo" src="' + view.inv.url + '" alt="صورة الفاتورة" style="margin:0">' +
-            '<div class="cropbox' + (savedCrop() ? '' : ' empty') + '" id="cropbox"></div></div>' +
+            '<div style="text-align:center"><div class="inv-cropwrap" id="cropwrap"><img class="inv-photo" src="' + view.inv.url + '" alt="صورة الفاتورة" style="margin:0;width:auto;max-width:100%;max-height:38vh;height:auto">' +
+            '<div class="cropbox' + (savedCrop() ? '' : ' empty') + '" id="cropbox"></div></div></div>' +
             '<p class="hint" style="margin:0 0 8px">اسحب بإصبعك على عمود الاسم في الصورة مرة واحدة، وهحفظ التحديد للفاتورة الجاية.</p>' +
             '<div class="inv-bar"><button class="btn ghost small" data-act="inv-zoom">تكبير الصورة</button>' +
             '<button class="btn ghost small" data-act="inv-close">خلصت</button></div>' +
