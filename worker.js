@@ -11,20 +11,29 @@ const out = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers
 
 async function gem(env, prompt, b64, mime) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${env.GEMINI_KEY}`;
-  const r = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: b64 } }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 4096 }
-    })
-  });
-  const t = await r.text();
-  if (!r.ok) throw new Error("gemini " + r.status + " " + t.slice(0, 200));
-  const j = JSON.parse(t);
-  const txt = j.candidates && j.candidates[0] && j.candidates[0].content.parts[0].text;
-  if (!txt) throw new Error("empty answer");
-  return JSON.parse(txt);
+  for (let attempt = 0; ; attempt++) {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: b64 } }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 4096 }
+      })
+    });
+    const t = await r.text();
+    if (!r.ok) throw new Error("gemini " + r.status + " " + t.slice(0, 200));
+    const j = JSON.parse(t);
+    const txt = j.candidates && j.candidates[0] && j.candidates[0].content.parts[0].text;
+    if (!txt) throw new Error("empty answer");
+    try {
+      return JSON.parse(txt);
+    } catch (e) {
+      /* the model sometimes emits a broken escape and the whole answer is unusable;
+         one more ask is cheaper than telling him the invoice could not be read */
+      if (attempt === 0) { await new Promise((res) => setTimeout(res, 500)); continue; }
+      throw new Error("bad-json " + String(e && e.message));
+    }
+  }
 }
 
 /* expiry cross-check: a date is only kept when the printed characters support it */
@@ -179,12 +188,20 @@ export default {
            sale price less the margin percentage. When they disagree the model misread one
            of them, so the row is flagged for the counter instead of storing a wrong cost. */
         const derived = margin !== null && sale !== null ? Math.round(sale * (1 - margin / 100) * 100) / 100 : null;
+        /* the printed numbers have to reconcile with each other: line total = sale x qty x (1 - margin).
+           Solving for the sale price and comparing catches a misread of any one of them, including a
+           column shift that puts the line total or the repeating discount where the sale price belongs. */
+        const saleFromTotal = total !== null && qty !== null && qty > 0 && margin !== null && margin > 0 && margin < 100
+          ? Math.round((total / (qty * (1 - margin / 100))) * 100) / 100
+          : null;
         let cost = null;
         let costState = "none";
         if (total !== null && qty !== null && qty > 0) {
           const fromTotal = Math.round((total / qty) * 100) / 100;
-          if (derived !== null && Math.abs(derived - fromTotal) > 0.01) costState = "disagree";
-          else { cost = fromTotal; costState = "total"; }
+          const agrees = derived === null || Math.abs(derived - fromTotal) <= 0.011;
+          const saleAgrees = saleFromTotal === null || sale === null || Math.abs(saleFromTotal - sale) <= 0.02;
+          if (agrees && saleAgrees) { cost = fromTotal; costState = "total"; }
+          else costState = "disagree";
         } else if (derived !== null) {
           cost = derived;
           costState = "margin";
